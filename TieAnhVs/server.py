@@ -1,0 +1,541 @@
+"""Jiyu storefront + payOS payment & watermarked mod delivery server."""
+
+from __future__ import annotations
+
+import html
+import json
+import mimetypes
+import threading
+import time
+import urllib.parse
+from http import cookies
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+from payos_core import (
+    Config,
+    OrderStore,
+    PayOSClient,
+    build_watermarked_zip,
+    parse_and_verify_ticket,
+    send_download_email,
+    validate_email,
+    verify_payos_webhook,
+)
+
+
+def _render_error_html(title: str, message: str) -> bytes:
+    safe_title = html.escape(title)
+    safe_msg = html.escape(message)
+    page = f"""<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{safe_title} — Jiyu</title>
+  <style>
+    body {{ margin:0; min-height:100dvh; display:grid; place-items:center; background:#080f12; color:#f6faf9; font:16px/1.6 Inter,Arial,sans-serif; padding:24px; }}
+    .card {{ max-width:460px; width:100%; background:#111f22; border:1px solid #95e0d736; border-radius:18px; padding:28px; box-shadow:0 24px 60px #0008; }}
+    h1 {{ margin:0 0 12px; font-size:1.4rem; color:#46edc5; }}
+    p {{ margin:0 0 22px; color:#d3dddd; }}
+    a {{ display:inline-block; background:#46edc5; color:#03251e; font-weight:700; text-decoration:none; padding:12px 20px; border-radius:10px; }}
+    a:hover {{ background:#83ffdc; }}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>{safe_title}</h1>
+    <p>{safe_msg}</p>
+    <a href="/">Quay lại trang chủ Jiyu</a>
+  </main>
+</body>
+</html>"""
+    return page.encode("utf-8")
+
+
+def _render_mock_payos_html(order: dict[str, Any], product_name: str) -> bytes:
+    order_code = order["order_code"]
+    amount = f"{int(order['amount']):,}".replace(",", ".")
+    safe_email = html.escape(order["email"])
+    safe_name = html.escape(product_name)
+    page = f"""<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Giả lập cổng thanh toán payOS — Đơn #{order_code}</title>
+  <style>
+    body {{ margin:0; min-height:100dvh; display:grid; place-items:center; background:#080f12; color:#f6faf9; font:16px/1.6 Inter,Arial,sans-serif; padding:24px; }}
+    .card {{ max-width:440px; width:100%; background:#111f22; border:1px solid #95e0d736; border-radius:18px; padding:28px; }}
+    .badge {{ display:inline-block; font-size:.8rem; font-weight:700; padding:4px 10px; border-radius:99px; background:#0e2e2c; color:#46edc5; margin-bottom:12px; }}
+    h1 {{ margin:0 0 8px; font-size:1.35rem; }}
+    .meta {{ background:#080f12aa; border:1px solid #ffffff20; border-radius:12px; padding:14px; margin:16px 0 20px; font-size:.94rem; }}
+    .meta div {{ display:flex; justify-content:space-between; gap:12px; padding:4px 0; }}
+    .actions {{ display:grid; gap:10px; }}
+    button, a {{ text-align:center; border:0; cursor:pointer; font:inherit; font-weight:700; padding:13px 18px; border-radius:10px; text-decoration:none; }}
+    .ok {{ background:#46edc5; color:#03251e; }}
+    .cancel {{ background:#1a2b2f; color:#f6faf9; border:1px solid #ffffff30; }}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="badge">PAYOS SANDBOX / MOCK LOCAL</span>
+    <h1>Xác nhận thanh toán thử nghiệm</h1>
+    <p style="color:#acbbbe;margin:0">Chế độ PAYOS_MOCK=1 đang bật để test luồng thanh toán và tải file có watermark.</p>
+    <div class="meta">
+      <div><span>Sản phẩm</span><strong>{safe_name}</strong></div>
+      <div><span>Mã đơn</span><strong>#{order_code}</strong></div>
+      <div><span>Email</span><strong>{safe_email}</strong></div>
+      <div><span>Số tiền</span><strong style="color:#46edc5">{amount}₫</strong></div>
+    </div>
+    <div class="actions">
+      <form method="post" action="/mock-payos/confirm">
+        <input type="hidden" name="orderCode" value="{order_code}">
+        <button class="ok" type="submit" style="width:100%">Giả lập đã chuyển khoản thành công</button>
+      </form>
+      <a class="cancel" href="/?don=huy&orderCode={order_code}">Hủy giao dịch</a>
+    </div>
+  </main>
+</body>
+</html>"""
+    return page.encode("utf-8")
+
+
+class JiyuApp:
+    """Shared application state for HTTP request handlers."""
+
+    def __init__(self, cfg: Config) -> None:
+        self.cfg = cfg
+        self.store = OrderStore(cfg.db_path)
+        self.payos = PayOSClient(cfg)
+        self.html_path = cfg.base_dir / "HTML" / "Jiyu.html"
+        self.og_image_path = cfg.base_dir / "IMAGE" / "levi.webp"
+
+    def render_index_html(self) -> bytes:
+        raw_html = self.html_path.read_text(encoding="utf-8")
+        base_url = self.cfg.app_base_url.rstrip("/")
+        page_url = f"{base_url}/"
+        og_image_url = f"{base_url}/og-cover.webp"
+        ld_product = {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": "Mod Việt Hóa Attack on Titan 3 (PC)",
+            "description": "Bản Mod Việt Hóa Attack on Titan 3 cho PC (Windows) thực hiện bởi Jiyu.",
+            "image": [og_image_url],
+            "brand": {"@type": "Brand", "name": "Jiyu"},
+            "offers": {
+                "@type": "Offer",
+                "url": page_url,
+                "priceCurrency": "VND",
+                "price": str(self.cfg.product_price),
+                "availability": "https://schema.org/InStock",
+            },
+        }
+        ld_faq = {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": "Mod Việt Hóa Attack on Titan 3 dùng cho máy nào?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Bản mod tương thích với game Attack on Titan 3 trên PC (Windows). Bạn cần cài sẵn game gốc trước khi chép file mod Việt hóa.",
+                    },
+                },
+                {
+                    "@type": "Question",
+                    "name": "Thanh toán qua payOS xong bao lâu thì nhận được file?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Hệ thống xác nhận giao dịch chuyển khoản VietQR tự động trong vài giây và mở nút tải mod trực tiếp ngay trên trình duyệt của bạn.",
+                    },
+                },
+                {
+                    "@type": "Question",
+                    "name": "Cần hỗ trợ cài đặt mod Việt hóa thì liên hệ ở đâu?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Bạn có thể nhắn trực tiếp cho Jiyu qua Facebook hoặc Zalo 0777 921 538 kèm mã đơn hàng payOS để được hỗ trợ.",
+                    },
+                },
+            ],
+        }
+        seo_block = (
+            f'<link rel="canonical" href="{html.escape(page_url)}">\n'
+            f'  <meta property="og:url" content="{html.escape(page_url)}">\n'
+            f'  <meta property="og:image" content="{html.escape(og_image_url)}">\n'
+            f'  <meta name="twitter:image" content="{html.escape(og_image_url)}">\n'
+            f'  <script type="application/ld+json">{json.dumps(ld_product, ensure_ascii=False)}</script>\n'
+            f'  <script type="application/ld+json">{json.dumps(ld_faq, ensure_ascii=False)}</script>'
+        )
+        return raw_html.replace("<!-- SEO_DYNAMIC_TAGS -->", seo_block, 1).encode("utf-8")
+
+    def send_email_async(self, order: dict[str, Any]) -> None:
+        if not self.cfg.smtp_configured or order.get("email_sent"):
+            return
+
+        def _worker() -> None:
+            try:
+                if send_download_email(self.cfg, order, self.cfg.app_base_url):
+                    self.store.mark_email_sent(int(order["order_code"]))
+            except Exception as exc:
+                print(f"[SMTP] Gửi email thất bại cho đơn #{order['order_code']}: {exc}")
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+
+def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "JiyuPayOS/1.0"
+
+        def log_message(self, format: str, *args: Any) -> None:
+            print(f"[{self.log_date_time_string()}] {self.address_string()} - {format % args}")
+
+        def _send_bytes(
+            self,
+            status: int,
+            body: bytes,
+            content_type: str,
+            extra_headers: dict[str, str] | None = None,
+        ) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if extra_headers:
+                for k, v in extra_headers.items():
+                    self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _send_json(self, status: int, data: dict[str, Any]) -> None:
+            body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            self._send_bytes(status, body, "application/json; charset=utf-8")
+
+        def _read_body(self, max_bytes: int = 1024 * 1024) -> bytes:
+            length = int(self.headers.get("Content-Length", "0") or "0")
+            if length <= 0:
+                return b""
+            if length > max_bytes:
+                raise ValueError("Dữ liệu gửi lên quá lớn.")
+            return self.rfile.read(length)
+
+        def _read_json(self) -> dict[str, Any]:
+            raw = self._read_body()
+            if not raw:
+                return {}
+            data = json.loads(raw.decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("Payload JSON không hợp lệ.")
+            return data
+
+        def _client_ip(self) -> str:
+            forwarded = self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+            return forwarded or (self.client_address[0] if self.client_address else "")
+
+        def _get_cookie(self, name: str) -> str | None:
+            raw_cookie = self.headers.get("Cookie", "")
+            if not raw_cookie:
+                return None
+            jar = cookies.SimpleCookie()
+            jar.load(raw_cookie)
+            morsel = jar.get(name)
+            return morsel.value if morsel else None
+
+        def do_GET(self) -> None:
+            parsed = urllib.parse.urlparse(self.path)
+            path = parsed.path
+
+            if path in ("/", "/index.html", "/Jiyu.html"):
+                if not app.html_path.is_file():
+                    self._send_bytes(404, b"Missing HTML/Jiyu.html", "text/plain; charset=utf-8")
+                    return
+                self._send_bytes(200, app.render_index_html(), "text/html; charset=utf-8")
+                return
+
+            if path == "/robots.txt":
+                base_url = app.cfg.app_base_url.rstrip("/")
+                robots = (
+                    "User-agent: *\n"
+                    "Allow: /\n"
+                    "Disallow: /api/\n"
+                    "Disallow: /mock-payos\n\n"
+                    f"Sitemap: {base_url}/sitemap.xml\n"
+                ).encode("utf-8")
+                self._send_bytes(200, robots, "text/plain; charset=utf-8")
+                return
+
+            if path == "/sitemap.xml":
+                base_url = html.escape(app.cfg.app_base_url.rstrip("/"))
+                sitemap = (
+                    '<?xml version="1.0" encoding="UTF-8"?>\n'
+                    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                    "  <url>\n"
+                    f"    <loc>{base_url}/</loc>\n"
+                    "    <changefreq>weekly</changefreq>\n"
+                    "    <priority>1.0</priority>\n"
+                    "  </url>\n"
+                    "</urlset>\n"
+                ).encode("utf-8")
+                self._send_bytes(200, sitemap, "application/xml; charset=utf-8")
+                return
+
+            if path == "/og-cover.webp":
+                if not app.og_image_path.is_file():
+                    self._send_bytes(404, b"Not found", "text/plain; charset=utf-8")
+                    return
+                self._send_bytes(
+                    200,
+                    app.og_image_path.read_bytes(),
+                    "image/webp",
+                    extra_headers={"Cache-Control": "public, max-age=86400"},
+                )
+                return
+
+            if path == "/api/health":
+                self._send_json(
+                    200,
+                    {
+                        "ok": True,
+                        "payosConfigured": app.cfg.payos_configured,
+                        "payosMock": app.cfg.payos_mock,
+                        "modFileReady": app.cfg.mod_file_path.is_file(),
+                        "smtpConfigured": app.cfg.smtp_configured,
+                        "downloadTtlHours": app.cfg.download_ttl_hours,
+                        "downloadMaxUses": app.cfg.download_max_uses,
+                    },
+                )
+                return
+
+            if path == "/api/order-status":
+                qs = urllib.parse.parse_qs(parsed.query)
+                raw_code = (qs.get("orderCode") or [""])[0].strip()
+                if not raw_code.isdigit():
+                    self._send_json(400, {"error": "Mã đơn hàng không hợp lệ."})
+                    return
+                order_code = int(raw_code)
+                order = app.store.get_order(order_code)
+                if not order:
+                    self._send_json(404, {"error": "Không tìm thấy đơn hàng."})
+                    return
+
+                if order["status"] == "PENDING" and not app.cfg.payos_mock:
+                    try:
+                        info = app.payos.get_payment_info(order_code)
+                        payos_status = str(info.get("status", "")).upper()
+                        amount_paid = int(info.get("amountPaid") or 0)
+                        if payos_status == "PAID" and amount_paid >= int(order["amount"]):
+                            order, newly_paid = app.store.mark_paid(order_code, app.cfg)
+                            if newly_paid:
+                                app.send_email_async(order)
+                        elif payos_status in ("CANCELLED", "EXPIRED"):
+                            app.store.mark_cancelled(order_code)
+                            order = app.store.get_order(order_code) or order
+                    except Exception as exc:
+                        print(f"[payOS] Lỗi kiểm tra đơn #{order_code}: {exc}")
+
+                is_paid = order["status"] == "PAID"
+                remaining = max(0, app.cfg.download_max_uses - int(order["download_count"]))
+                self._send_json(
+                    200,
+                    {
+                        "orderCode": order_code,
+                        "status": order["status"],
+                        "ticket": order["ticket_token"] if is_paid else None,
+                        "watermarkId": order["watermark_id"] if is_paid else None,
+                        "remainingDownloads": remaining,
+                        "maxDownloads": app.cfg.download_max_uses,
+                        "expiresAt": order["expires_at"],
+                        "emailSent": bool(order["email_sent"]),
+                    },
+                )
+                return
+
+            if path == "/mock-payos" and app.cfg.payos_mock:
+                qs = urllib.parse.parse_qs(parsed.query)
+                raw_code = (qs.get("orderCode") or [""])[0].strip()
+                if not raw_code.isdigit():
+                    self._send_bytes(400, _render_error_html("Lỗi đơn hàng", "Mã đơn không hợp lệ."), "text/html; charset=utf-8")
+                    return
+                order = app.store.get_order(int(raw_code))
+                if not order:
+                    self._send_bytes(404, _render_error_html("Không tìm thấy đơn", "Đơn hàng không tồn tại."), "text/html; charset=utf-8")
+                    return
+                self._send_bytes(200, _render_mock_payos_html(order, app.cfg.product_name), "text/html; charset=utf-8")
+                return
+
+            self._send_json(404, {"error": "Không tìm thấy đường dẫn."})
+
+        def do_POST(self) -> None:
+            parsed = urllib.parse.urlparse(self.path)
+            path = parsed.path
+
+            if path == "/api/checkout":
+                try:
+                    body = self._read_json()
+                    email = validate_email(str(body.get("email", "")))
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+
+                try:
+                    order_code = app.store.allocate_order_code()
+                    app.store.create_order(order_code, email, app.cfg.product_price)
+                    link_data = app.payos.create_payment_link(order_code, email, app.cfg.app_base_url)
+                    checkout_url = str(link_data.get("checkoutUrl", ""))
+                    payment_link_id = str(link_data.get("paymentLinkId", ""))
+                    if not checkout_url:
+                        raise RuntimeError("payOS không trả về liên kết thanh toán.")
+                    app.store.attach_payment_link(order_code, payment_link_id, checkout_url)
+                    self._send_json(
+                        200,
+                        {
+                            "orderCode": order_code,
+                            "checkoutUrl": checkout_url,
+                        },
+                    )
+                except Exception as exc:
+                    self._send_json(502, {"error": str(exc)})
+                return
+
+            if path == "/api/payos-webhook":
+                try:
+                    body = self._read_json()
+                except Exception:
+                    self._send_json(400, {"error": "JSON không hợp lệ."})
+                    return
+
+                try:
+                    if not app.cfg.payos_mock:
+                        data = verify_payos_webhook(body, app.cfg.payos_checksum_key)
+                    else:
+                        data = body.get("data") if isinstance(body.get("data"), dict) else {}
+                except ValueError as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+
+                raw_code = data.get("orderCode")
+                if raw_code is None:
+                    self._send_json(400, {"error": "Thiếu orderCode."})
+                    return
+                order_code = int(raw_code)
+                order = app.store.get_order(order_code)
+
+                # payOS sends a test ping with orderCode=123 when registering webhook URL
+                if not order and order_code == 123:
+                    self._send_json(200, {"success": True, "message": "Webhook verified"})
+                    return
+                if not order:
+                    self._send_json(200, {"success": True, "ignored": "Order not found"})
+                    return
+
+                paid_ok = bool(body.get("success")) and str(body.get("code")) == "00"
+                paid_amount = int(data.get("amount") or 0)
+                if paid_ok and paid_amount >= int(order["amount"]):
+                    updated, newly_paid = app.store.mark_paid(order_code, app.cfg)
+                    if newly_paid:
+                        app.send_email_async(updated)
+
+                self._send_json(200, {"success": True})
+                return
+
+            if path == "/api/download":
+                try:
+                    raw = self._read_body()
+                    content_type = self.headers.get("Content-Type", "")
+                    if "application/json" in content_type:
+                        payload = json.loads(raw.decode("utf-8"))
+                        ticket = str(payload.get("ticket", ""))
+                    else:
+                        form = urllib.parse.parse_qs(raw.decode("utf-8"))
+                        ticket = (form.get("ticket") or [""])[0]
+
+                    order = parse_and_verify_ticket(ticket, app.store, app.cfg.app_secret)
+                    if not app.cfg.mod_file_path.is_file():
+                        raise FileNotFoundError(
+                            "File mod chưa được tải lên máy chủ. Vui lòng liên hệ Jiyu qua Zalo 0777 921 538."
+                        )
+
+                    order_code = int(order["order_code"])
+                    cookie_name = f"jiyu_dl_{order_code}"
+                    cookie_val = self._get_cookie(cookie_name)
+                    updated_order, new_cookie = app.store.authorize_and_consume_download(
+                        order_code=order_code,
+                        browser_cookie_token=cookie_val,
+                        max_uses=app.cfg.download_max_uses,
+                        ip=self._client_ip(),
+                        user_agent=self.headers.get("User-Agent", ""),
+                    )
+
+                    if app.cfg.mod_file_path.suffix.lower() == ".zip":
+                        file_bytes = build_watermarked_zip(
+                            source_path=app.cfg.mod_file_path,
+                            order_code=order_code,
+                            watermark_id=str(updated_order["watermark_id"]),
+                            product_name=app.cfg.product_name,
+                            watermark_secret=app.cfg.watermark_secret,
+                        )
+                        mime_type = "application/zip"
+                    else:
+                        file_bytes = app.cfg.mod_file_path.read_bytes()
+                        mime_type = mimetypes.guess_type(app.cfg.mod_download_filename)[0] or "application/octet-stream"
+
+                    headers: dict[str, str] = {
+                        "Content-Disposition": f'attachment; filename="{app.cfg.mod_download_filename}"',
+                    }
+                    if new_cookie:
+                        ttl_sec = app.cfg.download_ttl_hours * 3600
+                        secure_flag = "; Secure" if app.cfg.app_base_url.startswith("https://") else ""
+                        headers["Set-Cookie"] = (
+                            f"{cookie_name}={new_cookie}; Path=/; Max-Age={ttl_sec}; HttpOnly; SameSite=Lax{secure_flag}"
+                        )
+                    self._send_bytes(200, file_bytes, mime_type, extra_headers=headers)
+                except PermissionError as exc:
+                    self._send_bytes(403, _render_error_html("Không thể tải file", str(exc)), "text/html; charset=utf-8")
+                except FileNotFoundError as exc:
+                    self._send_bytes(503, _render_error_html("Tạm thời chưa sẵn sàng", str(exc)), "text/html; charset=utf-8")
+                except Exception as exc:
+                    self._send_bytes(400, _render_error_html("Link tải không hợp lệ", str(exc)), "text/html; charset=utf-8")
+                return
+
+            if path == "/mock-payos/confirm" and app.cfg.payos_mock:
+                raw = self._read_body()
+                form = urllib.parse.parse_qs(raw.decode("utf-8"))
+                raw_code = (form.get("orderCode") or [""])[0].strip()
+                if not raw_code.isdigit():
+                    self._send_bytes(400, _render_error_html("Lỗi", "Mã đơn không hợp lệ."), "text/html; charset=utf-8")
+                    return
+                order_code = int(raw_code)
+                order, newly_paid = app.store.mark_paid(order_code, app.cfg)
+                if newly_paid:
+                    app.send_email_async(order)
+                self.send_response(303)
+                self.send_header("Location", f"/?don=xong&orderCode={order_code}")
+                self.end_headers()
+                return
+
+            self._send_json(404, {"error": "Không tìm thấy đường dẫn."})
+
+    return Handler
+
+
+def run_server(cfg: Config | None = None) -> None:
+    resolved_cfg = cfg or Config.from_env()
+    app = JiyuApp(resolved_cfg)
+    httpd = ThreadingHTTPServer(("0.0.0.0", resolved_cfg.port), make_handler(app))
+    mode = "MOCK (PAYOS_MOCK=1)" if resolved_cfg.payos_mock else ("payOS LIVE" if resolved_cfg.payos_configured else "CHƯA CẤU HÌNH KEY PAYOS")
+    print(f"Jiyu server đang chạy tại {resolved_cfg.app_base_url} (port {resolved_cfg.port}) | Chế độ: {mode}")
+    print(f"File mod gốc: {resolved_cfg.mod_file_path} ({'sẵn sàng' if resolved_cfg.mod_file_path.is_file() else 'chưa có file'})")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nĐã dừng server.")
+    finally:
+        httpd.server_close()
+
+
+if __name__ == "__main__":
+    run_server()
