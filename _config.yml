@@ -1,0 +1,19 @@
+# GitHub Pages only serves the migration notice. Cloudflare builds the shop separately.
+exclude:
+  - README.md
+  - HTML
+  - CSS
+  - IMAGE
+  - JSS
+  - tools
+  - tests
+  - storage
+  - data
+  - dist
+  - cloudflare
+  - server.py
+  - payos_core.py
+  - wrangler.jsonc
+  - package.json
+  - package-lock.json
+  - node_modules
