@@ -15,8 +15,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+from dataclasses import replace
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -29,7 +31,8 @@ from payos_core import (
     sign_payos_payment_request,
     verify_payos_webhook,
 )
-from server import JiyuApp, make_handler
+from server import JiyuApp, make_handler, validate_server_config
+from tools.build_site import build_site
 
 
 class PayOSTestCase(unittest.TestCase):
@@ -275,6 +278,55 @@ class PayOSTestCase(unittest.TestCase):
         finally:
             live_httpd.shutdown()
             live_httpd.server_close()
+
+    def test_public_build_and_mock_guard(self) -> None:
+        with self.assertRaises(ValueError):
+            validate_server_config(replace(self.cfg, app_base_url="https://jiyuu.io.vn"))
+        out = self.tmp_path / "dist"
+        build_site(out)
+        self.assertEqual({p.name for p in out.iterdir()},
+                         {"index.html", "og-cover.webp", "sitemap.xml", "robots.txt"})
+        home = (out / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="https://jiyuu.io.vn/"', home)
+        self.assertIn("fetch('/api/health'", home)
+        (out / ".env").write_text("test")
+        with self.assertRaises(RuntimeError):
+            build_site(out)
+
+    def test_retired_credentials_disable_checkout_and_webhooks(self) -> None:
+        self.app.cfg = replace(self.cfg, payos_mock=False)
+        retired = hashlib.sha256(self.cfg.payos_api_key.encode()).hexdigest()
+        with patch("payos_core.RETIRED_KEY_DIGESTS", {retired}):
+            with urllib.request.urlopen(self.base_url + "/api/health") as res:
+                self.assertFalse(json.load(res)["payosConfigured"])
+            for route in ("/api/checkout", "/api/payos-webhook"):
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    urllib.request.urlopen(self.base_url + route, data=b"{}")
+                self.assertEqual(error.exception.code, 503)
+                error.exception.close()
+
+    def test_signed_webhook_and_order_cookie(self) -> None:
+        self.app.cfg = replace(self.cfg, payos_mock=False)
+        client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+        link = {"checkoutUrl": "https://pay.payos.vn/test", "paymentLinkId": "link1"}
+        with patch.object(self.app.payos, "create_payment_link", return_value=link):
+            with client.open(self.base_url + "/api/checkout", data=b'{"email":"buyer@example.com"}') as res:
+                order = json.load(res)["orderCode"]
+        url = self.base_url + f"/api/order-status?orderCode={order}"
+        for link_id, status in [("wrong", "PENDING"), ("link1", "PAID")]:
+            data = {"orderCode": order, "amount": 25000, "code": "00", "paymentLinkId": link_id}
+            sig = hmac.new(self.checksum_key.encode(), convert_obj_to_query_str(data).encode(),
+                           hashlib.sha256).hexdigest()
+            body = {"success": True, "code": "00", "data": data, "signature": sig}
+            with client.open(self.base_url + "/api/payos-webhook", data=json.dumps(body).encode()) as res:
+                self.assertEqual(res.status, 200)
+            self.assertEqual(self.app.store.get_order(order)["status"], status)
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(url)
+        self.assertEqual(error.exception.code, 403)
+        error.exception.close()
+        with client.open(url) as res:
+            self.assertTrue(json.load(res)["ticket"])
 
 
 if __name__ == "__main__":

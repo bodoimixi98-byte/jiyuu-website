@@ -8,7 +8,6 @@ import hmac
 import io
 import json
 import os
-import random
 import re
 import secrets
 import smtplib
@@ -25,6 +24,12 @@ from typing import Any
 PAYOS_API_BASE = "https://api-merchant.payos.vn/v2/payment-requests"
 EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 TICKET_RE = re.compile(r"^(\d{1,15})\.([0-9a-f]{64})$")
+
+# Fingerprints only. Never accept keys previously published in the example file.
+RETIRED_KEY_DIGESTS = frozenset({
+    "b963de9f290f0f610042d28c3b337f1cdef958b6ed9d1ba3702ac4c240ce0441",
+    "eb84aea8a842fb6f76fbda610bd2a58387c75cd7d537d4b55aa7d4963efadb0a",
+})
 
 # Zero-width characters used for invisible steganography watermark
 ZW_ZERO = "\u200b"
@@ -82,6 +87,10 @@ class Config:
             self.payos_client_id not in placeholders
             and self.payos_api_key not in placeholders
             and self.payos_checksum_key not in placeholders
+            and all(
+                hashlib.sha256(value.encode("utf-8")).hexdigest() not in RETIRED_KEY_DIGESTS
+                for value in (self.payos_api_key, self.payos_checksum_key)
+            )
         )
 
     @property
@@ -371,7 +380,7 @@ class OrderStore:
     def allocate_order_code(self) -> int:
         with self._connect() as conn:
             for _ in range(10):
-                candidate = int(time.time()) * 1000 + random.randint(100, 999)
+                candidate = 100_000_000_000_000 + secrets.randbelow(900_000_000_000_000)
                 row = conn.execute("SELECT 1 FROM orders WHERE order_code = ?", (candidate,)).fetchone()
                 if not row:
                     return candidate

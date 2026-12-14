@@ -1806,7 +1806,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <p class="fine" id="copy-status" role="status">Chưa có giao dịch nào được thực hiện.</p>
     </div>
     <form id="pay" hidden>
-      <label for="email">Email nhận link tải</label>
+      <label for="email">Email liên hệ cho đơn hàng</label>
       <input id="email" type="email" maxlength="254" autocomplete="email" placeholder="ban@example.com" required>
       <p>Kiểm tra kỹ email trước khi trả tiền. File mod được gắn mã định danh đơn hàng cá nhân để chống phát tán; link tải dùng trong 24 giờ, tối đa 3 lượt trên trình duyệt tải lần đầu.</p>
       <button class="btn primary full" type="submit">Thanh toán qua payOS</button>
@@ -1875,7 +1875,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </svg>
 
   <script>
-// THIẾT LẬP CỬA HÀNG. Tự động bật payOS khi chạy qua máy chủ HTTPS hoặc localhost.
+// Chỉ bật payOS khi máy chủ sẵn sàng nhận đơn và phát file.
 const SHOP = { auto: true };
 
 const $ = (s) => document.querySelector(s);
@@ -2001,26 +2001,46 @@ $$('#view,.viewer-img').forEach(el => {
   },{passive:false});
 });
 
-// Tự động bật payOS khi trang chạy qua máy chủ (HTTPS hoặc localhost/127.0.0.1).
-// Nếu mở trực tiếp file HTML (file://), trang tự động dùng chế độ đặt qua Facebook/Zalo.
 const isLocalServer = location.protocol === 'http:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
-const live = SHOP.auto && (location.protocol === 'https:' || isLocalServer);
-if (live) {
-  $('#steps').innerHTML =
-    '<li>Chọn <button class="inline-buy">Mua mod</button>, nhập email và nhấn <strong>Thanh toán qua payOS</strong>.</li>' +
-    '<li>Quét mã VietQR hoặc chuyển khoản đúng số tiền trên cổng thanh toán payOS.</li>' +
-    '<li>Hệ thống tự động xác nhận đơn, gắn mã bảo mật cá nhân vào file và mở nút tải ngay (đồng thời gửi link dự phòng qua email nếu có).</li>';
-} else if (SHOP.auto) {
-  $('#steps').innerHTML = '<li>Chọn <button class="inline-buy">Mua mod</button> rồi sao chép lời nhắn.</li><li>Liên hệ Jiyu qua Facebook hoặc Zalo để xác nhận đơn hàng.</li><li>Nhận file qua kênh đã liên hệ sau khi thanh toán.</li>';
+const canReachServer = SHOP.auto && (location.protocol === 'https:' || isLocalServer);
+let live = false;
+const manualSteps = $('#steps').innerHTML;
+function setCheckoutMode(ready) {
+  live = ready;
+  $('#manual').hidden = ready;
+  $('#pay').hidden = !ready;
+  $('#steps').innerHTML = ready
+    ? '<li>Chọn <button class="inline-buy">Mua mod</button>, nhập email và nhấn <strong>Thanh toán qua payOS</strong>.</li>' +
+      '<li>Quét mã VietQR hoặc chuyển khoản đúng số tiền trên cổng thanh toán payOS.</li>' +
+      '<li>Quay lại trang này trên cùng trình duyệt để tải file sau khi thanh toán.</li>'
+    : manualSteps;
+  $('.inline-buy').onclick = openCheckout;
 }
-$('#manual').hidden = live;
-$('#pay').hidden = !live;
-$('.inline-buy').onclick = $('#buy').onclick = () => {
+async function checkAvailability() {
+  if (!canReachServer) return false;
+  try {
+    const response = await fetch('/api/health', { cache:'no-store', signal:AbortSignal.timeout(3500) });
+    if (!response.ok) return false;
+    const data = await response.json();
+    return data.ok === true && data.payosConfigured === true && data.modFileReady === true &&
+      (isLocalServer || data.payosMock === false);
+  } catch { return false; }
+}
+function openCheckout() {
   $('#pay-status').textContent = '';
   $('#copy-status').textContent = 'Chưa có giao dịch nào được thực hiện.';
   $('#checkout').showModal();
   if (live) $('#email').focus();
-};
+}
+$('#buy').onclick = openCheckout;
+setCheckoutMode(false);
+async function refreshCheckout() {
+  const ready = await checkAvailability();
+  if (!$('#checkout').open && live !== ready) setCheckoutMode(ready);
+}
+refreshCheckout();
+addEventListener('pageshow', event => { if (event.persisted) refreshCheckout(); });
+$('#checkout').addEventListener('close', refreshCheckout);
 $('#copy-order').onclick = async () => {
   const msg = $('#message');
   let copied = false;
@@ -2042,6 +2062,10 @@ $('#pay').onsubmit = async event => {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({email:$('#email').value.trim()})
     });
+    if (response.status === 503) {
+      setCheckoutMode(false);
+      return;
+    }
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Không thể tạo đơn hàng. Hãy liên hệ Jiyu để được hỗ trợ.');
     const url = new URL(data.checkoutUrl, location.origin);
@@ -2067,7 +2091,12 @@ async function checkOrderStatus(orderCode) {
     try {
       const res = await fetch('/api/order-status?orderCode=' + encodeURIComponent(orderCode));
       const data = await res.json();
+      if (res.status === 403) {
+        notice('Kiểm tra đơn hàng', 'Mở lại đơn trên trình duyệt đã đặt mua, hoặc gửi mã đơn #' + orderCode + ' cho Jiyu qua Zalo. Nếu đã chuyển khoản, bạn không cần thanh toán lại.');
+        return;
+      }
       if (res.ok && data.status === 'PAID' && data.ticket) {
+        history.replaceState(null, '', location.pathname);
         $('#download input').value = data.ticket;
         $('#download').hidden = false;
         const meta = 'Mã đơn cá nhân: ' + (data.watermarkId || '') + ' · Còn ' + data.remainingDownloads + '/' + data.maxDownloads + ' lượt tải trong 24 giờ trên trình duyệt này.';
@@ -2075,6 +2104,7 @@ async function checkOrderStatus(orderCode) {
         return;
       }
       if (res.ok && data.status === 'CANCELLED') {
+        history.replaceState(null, '', location.pathname);
         notice('Giao dịch đã hủy', 'Đơn hàng #' + orderCode + ' chưa được thanh toán. Bạn có thể đặt mua lại bất cứ lúc nào.');
         return;
       }
@@ -2086,7 +2116,7 @@ async function checkOrderStatus(orderCode) {
     'Khi payOS xác nhận đủ 25.000₫ cho đơn #' + orderCode + ', bạn có thể tải lại trang hoặc kiểm tra email nhận link tải (cả mục thư rác). Nếu đã chuyển khoản, đừng thanh toán lại; hãy liên hệ Zalo 0777 921 538 để được hỗ trợ.'
   );
 }
-if (live) {
+if (canReachServer) {
   const params = new URLSearchParams(location.search);
   const result = params.get('don');
   const orderCode = params.get('orderCode');
@@ -2099,8 +2129,8 @@ if (live) {
       notice('Nhận bản mod', 'Mở link trong trình duyệt bạn muốn dùng để tải. Link có hiệu lực 24 giờ và tối đa 3 lượt tải trong cùng trình duyệt.');
     } else notice('Link không hợp lệ', 'Hãy mở lại đường dẫn đầy đủ trong email của Jiyu.');
   } else if (result) {
-    history.replaceState(null, '', location.pathname);
     if (result === 'huy') {
+      history.replaceState(null, '', location.pathname);
       $('#download').hidden = true;
       notice('Đã rời thanh toán', 'Nếu chưa chuyển tiền, bạn có thể đặt mua lại khi sẵn sàng.');
     } else if (orderCode && /^\d{1,15}$/.test(orderCode)) {

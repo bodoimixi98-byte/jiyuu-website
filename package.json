@@ -1,0 +1,14 @@
+{
+  "name": "jiyuu-website",
+  "private": true,
+  "scripts": {
+    "build": "python tools/build_site.py",
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy",
+    "test": "node --test tests/worker.test.mjs",
+    "test:integration": "node tests/integration.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}

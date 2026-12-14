@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../cloudflare/worker.mjs';
+
+const request = (path, init) => new Request('https://jiyuu.io.vn' + path, init);
+
+test('redirects www to HTTPS without losing the payOS return query', async () => {
+  const res = await worker.fetch(new Request('http://www.jiyuu.io.vn/?don=xong&orderCode=123'));
+  assert.equal(res.status, 308);
+  assert.equal(res.headers.get('location'), 'https://jiyuu.io.vn/?don=xong&orderCode=123');
+});
+
+test('serves the storefront independently of the API', async () => {
+  const res = await worker.fetch(request('/'), {ASSETS:{fetch: () => new Response('Jiyu')}});
+  assert.equal(await res.text(), 'Jiyu');
+});
+
+test('rejects unknown routes, oversized uploads and wrong methods', async () => {
+  assert.equal((await worker.fetch(request('/api/storage/file.zip'))).status, 404);
+  assert.equal((await worker.fetch(request('/api/checkout'))).status, 405);
+  const big = request('/api/download', {method:'POST', body:'x'.repeat(1024 * 1024 + 1)});
+  assert.equal((await worker.fetch(big)).status, 413);
+});
+
+test('only sends the intended API data to the tunnel and never caches tickets', async t => {
+  const proof = 'jiyu_order_123=' + 'a'.repeat(64);
+  const proxy = t.mock.method(globalThis, 'fetch', async () => Response.json({ok:true}));
+  const res = await worker.fetch(request('/api/order-status?orderCode=123&extra=ignore', {
+    headers:{cookie:'unrelated=abc; ' + proof, authorization:'ignored'},
+  }));
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('cache-control'), /no-store/);
+  const [url, init] = proxy.mock.calls[0].arguments;
+  assert.equal(url.href, 'https://api.jiyuu.io.vn/api/order-status?orderCode=123');
+  assert.equal(init.headers.get('cookie'), proof);
+  assert.equal(init.headers.get('authorization'), null);
+});
+
+test('preserves download cookies and passes form bytes through unchanged', async t => {
+  const body = 'ticket=123.abcdef';
+  const cookie = 'jiyu_dl_123=test; HttpOnly; Secure';
+  const proxy = t.mock.method(globalThis, 'fetch', async () =>
+    new Response('zip', {headers:{'Set-Cookie':cookie}}));
+  const res = await worker.fetch(request('/api/download', {method:'POST', body}));
+  assert.equal(await res.text(), 'zip');
+  assert.equal(res.headers.get('set-cookie'), cookie);
+  assert.equal(new TextDecoder().decode(proxy.mock.calls[0].arguments[1].body), body);
+});
+
+test('returns a JSON 503 when the tunnel is offline', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('Cloudflare', {status:530}));
+  const res = await worker.fetch(request('/api/health'));
+  assert.equal(res.status, 503);
+  assert.ok((await res.json()).error);
+});

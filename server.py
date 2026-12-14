@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import html
+import ipaddress
 import json
 import mimetypes
 import threading
-import time
 import urllib.parse
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -102,6 +104,67 @@ def _render_mock_payos_html(order: dict[str, Any], product_name: str) -> bytes:
     return page.encode("utf-8")
 
 
+def render_storefront(html_path: Path, app_base_url: str, product_price: int) -> bytes:
+    raw_html = html_path.read_text(encoding="utf-8")
+    base_url = app_base_url.rstrip("/")
+    page_url = f"{base_url}/"
+    og_image_url = f"{base_url}/og-cover.webp"
+    ld_product = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "Mod Việt Hóa Attack on Titan 3 (PC)",
+        "description": "Bản Mod Việt Hóa Attack on Titan 3 cho PC (Windows) thực hiện bởi Jiyu.",
+        "image": [og_image_url],
+        "brand": {"@type": "Brand", "name": "Jiyu"},
+        "offers": {
+            "@type": "Offer",
+            "url": page_url,
+            "priceCurrency": "VND",
+            "price": str(product_price),
+            "availability": "https://schema.org/InStock",
+        },
+    }
+    ld_faq = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "Mod Việt Hóa Attack on Titan 3 dùng cho máy nào?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Bản mod tương thích với game Attack on Titan 3 trên PC (Windows). Bạn cần cài sẵn game gốc trước khi chép file mod Việt hóa.",
+                },
+            },
+            {
+                "@type": "Question",
+                "name": "Thanh toán qua payOS xong bao lâu thì nhận được file?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Hệ thống xác nhận giao dịch chuyển khoản VietQR tự động trong vài giây và mở nút tải mod trực tiếp ngay trên trình duyệt của bạn.",
+                },
+            },
+            {
+                "@type": "Question",
+                "name": "Cần hỗ trợ cài đặt mod Việt hóa thì liên hệ ở đâu?",
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "Bạn có thể nhắn trực tiếp cho Jiyu qua Facebook hoặc Zalo 0777 921 538 kèm mã đơn hàng payOS để được hỗ trợ.",
+                },
+            },
+        ],
+    }
+    seo_block = (
+        f'<link rel="canonical" href="{html.escape(page_url)}">\n'
+        f'  <meta property="og:url" content="{html.escape(page_url)}">\n'
+        f'  <meta property="og:image" content="{html.escape(og_image_url)}">\n'
+        f'  <meta name="twitter:image" content="{html.escape(og_image_url)}">\n'
+        f'  <script type="application/ld+json">{json.dumps(ld_product, ensure_ascii=False)}</script>\n'
+        f'  <script type="application/ld+json">{json.dumps(ld_faq, ensure_ascii=False)}</script>'
+    )
+    return raw_html.replace("<!-- SEO_DYNAMIC_TAGS -->", seo_block, 1).encode("utf-8")
+
+
 class JiyuApp:
     """Shared application state for HTTP request handlers."""
 
@@ -113,64 +176,12 @@ class JiyuApp:
         self.og_image_path = cfg.base_dir / "IMAGE" / "levi.webp"
 
     def render_index_html(self) -> bytes:
-        raw_html = self.html_path.read_text(encoding="utf-8")
-        base_url = self.cfg.app_base_url.rstrip("/")
-        page_url = f"{base_url}/"
-        og_image_url = f"{base_url}/og-cover.webp"
-        ld_product = {
-            "@context": "https://schema.org",
-            "@type": "Product",
-            "name": "Mod Việt Hóa Attack on Titan 3 (PC)",
-            "description": "Bản Mod Việt Hóa Attack on Titan 3 cho PC (Windows) thực hiện bởi Jiyu.",
-            "image": [og_image_url],
-            "brand": {"@type": "Brand", "name": "Jiyu"},
-            "offers": {
-                "@type": "Offer",
-                "url": page_url,
-                "priceCurrency": "VND",
-                "price": str(self.cfg.product_price),
-                "availability": "https://schema.org/InStock",
-            },
-        }
-        ld_faq = {
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            "mainEntity": [
-                {
-                    "@type": "Question",
-                    "name": "Mod Việt Hóa Attack on Titan 3 dùng cho máy nào?",
-                    "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "Bản mod tương thích với game Attack on Titan 3 trên PC (Windows). Bạn cần cài sẵn game gốc trước khi chép file mod Việt hóa.",
-                    },
-                },
-                {
-                    "@type": "Question",
-                    "name": "Thanh toán qua payOS xong bao lâu thì nhận được file?",
-                    "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "Hệ thống xác nhận giao dịch chuyển khoản VietQR tự động trong vài giây và mở nút tải mod trực tiếp ngay trên trình duyệt của bạn.",
-                    },
-                },
-                {
-                    "@type": "Question",
-                    "name": "Cần hỗ trợ cài đặt mod Việt hóa thì liên hệ ở đâu?",
-                    "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "Bạn có thể nhắn trực tiếp cho Jiyu qua Facebook hoặc Zalo 0777 921 538 kèm mã đơn hàng payOS để được hỗ trợ.",
-                    },
-                },
-            ],
-        }
-        seo_block = (
-            f'<link rel="canonical" href="{html.escape(page_url)}">\n'
-            f'  <meta property="og:url" content="{html.escape(page_url)}">\n'
-            f'  <meta property="og:image" content="{html.escape(og_image_url)}">\n'
-            f'  <meta name="twitter:image" content="{html.escape(og_image_url)}">\n'
-            f'  <script type="application/ld+json">{json.dumps(ld_product, ensure_ascii=False)}</script>\n'
-            f'  <script type="application/ld+json">{json.dumps(ld_faq, ensure_ascii=False)}</script>'
-        )
-        return raw_html.replace("<!-- SEO_DYNAMIC_TAGS -->", seo_block, 1).encode("utf-8")
+        return render_storefront(self.html_path, self.cfg.app_base_url, self.cfg.product_price)
+
+    def checkout_cookie(self, order_code: int) -> str:
+        return hmac.new(
+            self.cfg.app_secret.encode(), f"checkout:{order_code}".encode(), hashlib.sha256
+        ).hexdigest()
 
     def send_email_async(self, order: dict[str, Any]) -> None:
         if not self.cfg.smtp_configured or order.get("email_sent"):
@@ -189,9 +200,12 @@ class JiyuApp:
 def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         server_version = "JiyuPayOS/1.0"
+        timeout = 30
 
         def log_message(self, format: str, *args: Any) -> None:
-            print(f"[{self.log_date_time_string()}] {self.address_string()} - {format % args}")
+            # Keep order codes and user-provided query strings out of local logs.
+            if getattr(self, "path", None):
+                print(f"[{self.log_date_time_string()}] {self.command} {self.path.split('?')[0]!r}")
 
         def _send_bytes(
             self,
@@ -203,17 +217,19 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
+            if not extra_headers or "Cache-Control" not in extra_headers:
+                self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             if extra_headers:
                 for k, v in extra_headers.items():
                     self.send_header(k, v)
             self.end_headers()
-            self.wfile.write(body)
+            if self.command != "HEAD":
+                self.wfile.write(body)
 
-        def _send_json(self, status: int, data: dict[str, Any]) -> None:
+        def _send_json(self, status: int, data: dict[str, Any], headers: dict[str, str] | None = None) -> None:
             body = json.dumps(data, ensure_ascii=False).encode("utf-8")
-            self._send_bytes(status, body, "application/json; charset=utf-8")
+            self._send_bytes(status, body, "application/json; charset=utf-8", headers)
 
         def _read_body(self, max_bytes: int = 1024 * 1024) -> bytes:
             length = int(self.headers.get("Content-Length", "0") or "0")
@@ -233,8 +249,12 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
             return data
 
         def _client_ip(self) -> str:
-            forwarded = self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
-            return forwarded or (self.client_address[0] if self.client_address else "")
+            if self.client_address[0] == "127.0.0.1":
+                try:
+                    return str(ipaddress.ip_address(self.headers.get("CF-Connecting-IP", "")))
+                except ValueError:
+                    pass
+            return self.client_address[0]
 
         def _get_cookie(self, name: str) -> str | None:
             raw_cookie = self.headers.get("Cookie", "")
@@ -244,6 +264,9 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
             jar.load(raw_cookie)
             morsel = jar.get(name)
             return morsel.value if morsel else None
+
+        def do_HEAD(self) -> None:
+            self.do_GET()
 
         def do_GET(self) -> None:
             parsed = urllib.parse.urlparse(self.path)
@@ -313,10 +336,15 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
             if path == "/api/order-status":
                 qs = urllib.parse.parse_qs(parsed.query)
                 raw_code = (qs.get("orderCode") or [""])[0].strip()
-                if not raw_code.isdigit():
+                if not (raw_code.isascii() and raw_code.isdigit() and len(raw_code) <= 15):
                     self._send_json(400, {"error": "Mã đơn hàng không hợp lệ."})
                     return
                 order_code = int(raw_code)
+                if not app.cfg.payos_mock:
+                    proof = self._get_cookie(f"jiyu_order_{order_code}") or ""
+                    if not hmac.compare_digest(proof.encode(), app.checkout_cookie(order_code).encode()):
+                        self._send_json(403, {"error": "Hãy mở lại đơn trên trình duyệt đã đặt mua."})
+                        return
                 order = app.store.get_order(order_code)
                 if not order:
                     self._send_json(404, {"error": "Không tìm thấy đơn hàng."})
@@ -373,7 +401,14 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
             parsed = urllib.parse.urlparse(self.path)
             path = parsed.path
 
+            if path in ("/api/checkout", "/api/payos-webhook") and not app.cfg.payos_configured:
+                self._send_json(503, {"error": "Thanh toán tự động đang tạm dừng. Vui lòng liên hệ Jiyu."})
+                return
+
             if path == "/api/checkout":
+                if not app.cfg.mod_file_path.is_file():
+                    self._send_json(503, {"error": "File chưa sẵn sàng. Vui lòng liên hệ Jiyu."})
+                    return
                 try:
                     body = self._read_json()
                     email = validate_email(str(body.get("email", "")))
@@ -390,15 +425,22 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     if not checkout_url:
                         raise RuntimeError("payOS không trả về liên kết thanh toán.")
                     app.store.attach_payment_link(order_code, payment_link_id, checkout_url)
+                    secure = "; Secure" if app.cfg.app_base_url.startswith("https://") else ""
                     self._send_json(
                         200,
                         {
                             "orderCode": order_code,
                             "checkoutUrl": checkout_url,
                         },
+                        {"Set-Cookie": (
+                            f"jiyu_order_{order_code}={app.checkout_cookie(order_code)}; "
+                            f"Path=/api/order-status; Max-Age={app.cfg.download_ttl_hours * 3600}; "
+                            f"HttpOnly; SameSite=Lax{secure}"
+                        )},
                     )
                 except Exception as exc:
-                    self._send_json(502, {"error": str(exc)})
+                    print(f"[payOS] Checkout failed: {type(exc).__name__}")
+                    self._send_json(502, {"error": "Không thể tạo đơn. Vui lòng liên hệ Jiyu."})
                 return
 
             if path == "/api/payos-webhook":
@@ -418,8 +460,8 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     return
 
                 raw_code = data.get("orderCode")
-                if raw_code is None:
-                    self._send_json(400, {"error": "Thiếu orderCode."})
+                if not (str(raw_code).isascii() and str(raw_code).isdigit() and len(str(raw_code)) <= 15):
+                    self._send_json(400, {"error": "Mã đơn hàng không hợp lệ."})
                     return
                 order_code = int(raw_code)
                 order = app.store.get_order(order_code)
@@ -432,8 +474,15 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     self._send_json(200, {"success": True, "ignored": "Order not found"})
                     return
 
-                paid_ok = bool(body.get("success")) and str(body.get("code")) == "00"
-                paid_amount = int(data.get("amount") or 0)
+                paid_ok = (body.get("success") is True and body.get("code") == "00"
+                           and data.get("code") == "00"
+                           and data.get("paymentLinkId") == order["payment_link_id"]
+                           and bool(order["payment_link_id"]))
+                try:
+                    paid_amount = int(data.get("amount") or 0)
+                except (TypeError, ValueError):
+                    self._send_json(400, {"error": "Số tiền không hợp lệ."})
+                    return
                 if paid_ok and paid_amount >= int(order["amount"]):
                     updated, newly_paid = app.store.mark_paid(order_code, app.cfg)
                     if newly_paid:
@@ -522,10 +571,20 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
+def validate_server_config(cfg: Config) -> None:
+    if cfg.app_base_url.startswith("https://"):
+        if cfg.payos_mock:
+            raise ValueError("Không chạy PAYOS_MOCK với URL công khai.")
+        for key in (cfg.app_secret, cfg.watermark_secret):
+            if len(key) < 24 or key.startswith(("change-me", "dev-insecure")):
+                raise ValueError("Hãy đặt APP_SECRET và WATERMARK_SECRET riêng trong .env.")
+
+
 def run_server(cfg: Config | None = None) -> None:
     resolved_cfg = cfg or Config.from_env()
+    validate_server_config(resolved_cfg)
     app = JiyuApp(resolved_cfg)
-    httpd = ThreadingHTTPServer(("0.0.0.0", resolved_cfg.port), make_handler(app))
+    httpd = ThreadingHTTPServer(("127.0.0.1", resolved_cfg.port), make_handler(app))
     mode = "MOCK (PAYOS_MOCK=1)" if resolved_cfg.payos_mock else ("payOS LIVE" if resolved_cfg.payos_configured else "CHƯA CẤU HÌNH KEY PAYOS")
     print(f"Jiyu server đang chạy tại {resolved_cfg.app_base_url} (port {resolved_cfg.port}) | Chế độ: {mode}")
     print(f"File mod gốc: {resolved_cfg.mod_file_path} ({'sẵn sàng' if resolved_cfg.mod_file_path.is_file() else 'chưa có file'})")

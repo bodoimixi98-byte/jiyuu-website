@@ -2,8 +2,53 @@
 
 Hệ thống đã được tùy biến để bán bản mod **Attack on Titan 3 Việt hóa** qua cổng **payOS**, kết hợp nhiều lớp bảo vệ chống chia sẻ link và truy vết phát tán file.
 
+## Triển khai jiyuu.io.vn
+
+GitHub lưu mã nguồn. Cloudflare Workers phục vụ giao diện và chuyển các yêu cầu `/api/` đến `api.jiyuu.io.vn`. Cloudflare Tunnel nối tên miền phụ này đến Python trên máy Windows. Khi máy tắt, khách vẫn có thể xem trang và liên hệ qua Facebook hoặc Zalo. Cần giữ máy chạy và có mạng để xử lý thanh toán, webhook và tải file.
+
+### Thiết lập một lần
+
+1. Trong [Cloudflare](https://dash.cloudflare.com/), thêm `jiyuu.io.vn` với gói Free. Đối chiếu bản ghi với P.A Việt Nam, kể cả các tên miền phụ, email, TXT và trạng thái DNSSEC. Ghi lại cấu hình cũ để có thể khôi phục. Tại [P.A Việt Nam](https://access.pavietnam.vn/), trong **Thay đổi DNS**, dùng đúng cặp nameserver mà Cloudflare đã cấp cho tên miền. Chờ trạng thái **Active** theo [hướng dẫn DNS](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/).
+2. Mở **Networking → Tunnels**, tạo tunnel `jiyuu-api` dùng `cloudflared`. Trong **Routes → Add route → Published application**, đặt hostname `api.jiyuu.io.vn` và dịch vụ HTTP `http://127.0.0.1:149`. Không mở cổng 149 trên router. Xem [hướng dẫn Tunnel](https://developers.cloudflare.com/tunnel/get-started/).
+3. Tải [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) vào `.local/cloudflared.exe` hoặc cài vào PATH. Khi khởi động, chỉ dán phần token cuối lệnh cài đặt của tunnel vào ô nhập ẩn trên máy. Có thể lưu riêng token ở `.local/tunnel-token.txt` nếu tài khoản Windows được bảo vệ. Không đưa token hoặc ảnh chụp lệnh lên GitHub.
+4. Trên máy Windows đã có Python và Node.js, chạy các lệnh dưới đây từ thư mục dự án. `npm.cmd ci` cài các phiên bản trong tệp khóa. Nếu đã cài đúng phiên bản thì bỏ qua bước này.
+
+```powershell
+npm.cmd ci
+npm.cmd run build
+.\node_modules\.bin\wrangler.cmd deploy --dry-run
+```
+
+5. Sau khi tên miền hoạt động trên Cloudflare, kiểm tra lại các bản ghi `@` và `www`. Khi chuyển sang [Workers Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), chỉ thay những bản ghi web cũ trỏ GitHub Pages xung đột với hai tên này. Giữ bản ghi tunnel và các dịch vụ khác. Đăng nhập Wrangler đúng tài khoản sở hữu tên miền rồi triển khai.
+
+```powershell
+.\node_modules\.bin\wrangler.cmd login
+npm.cmd run deploy
+```
+
+6. Để tự triển khai khi cập nhật GitHub, trong Workers & Pages mở Worker `jiyuu-website`, kết nối kho `bodoimixi98-byte/jiyuu-website`, nhánh `main`, lệnh triển khai `npm run deploy`. Wrangler tự chạy `python tools/build_site.py`. Máy Windows cần nhận bản cập nhật Python riêng. Chỉ thư mục `dist/` được dùng làm tài sản tĩnh. `index.html` ở gốc là thông báo hỗ trợ tạm thời cho GitHub Pages. Khi xác nhận Cloudflare hoạt động, có thể tắt GitHub Pages.
+
+### Khởi động trên máy Windows
+
+Kiểm tra `.env` riêng trên máy, đặt `APP_BASE_URL=https://jiyuu.io.vn`, `PORT=149`, `PAYOS_MOCK=0` và `MOD_FILE_PATH` đúng với tên tệp thực tế. Thay các khóa đã công khai bằng khóa mới trong [payOS](https://my.payos.vn/). Chương trình từ chối bộ khóa cũ. Khởi động lại sau khi cập nhật `.env`.
+
+```powershell
+python -X utf8 tools/run_tunnel.py
+```
+
+Giữ cửa sổ mở. Nhấn Ctrl+C để dừng API và Tunnel. Không chạy thêm `server.py` cùng cổng. Kiểm tra [API công khai](https://jiyuu.io.vn/api/health) và [API trên máy](http://127.0.0.1:149/api/health). Khi `payosConfigured` và `modFileReady` là `true`, `payosMock` là `false`, hãy kiểm tra xác thực webhook trong payOS. Các cờ này chỉ kiểm tra cấu hình tại máy. Trình duyệt đặt đơn cần giữ cookie để lấy vé tải sau khi quay về từ payOS.
+
+### Kiểm thử không tạo giao dịch thật
+
+```powershell
+python -X utf8 -m unittest discover -s tests -v
+npm.cmd test
+# Dừng server và Tunnel trước khi kiểm thử tích hợp trên cổng 149
+npm.cmd run test:integration
+```
+
 ## 1. Cấu trúc tệp
-- [HTML/Jiyu.html](HTML/Jiyu.html): Giao diện bán hàng (tự động bật form payOS khi chạy qua server `https://` hoặc `http://localhost`; nếu mở trực tiếp bằng `file://` sẽ tự quay về chế độ nhắn tin Facebook/Zalo).
+- [HTML/Jiyu.html](HTML/Jiyu.html) bật biểu mẫu payOS khi API sẵn sàng. Khi thiếu khóa hoặc mất kết nối, khách có thể mua qua Facebook hoặc Zalo.
 - [server.py](server.py): Máy chủ Python thuần (không cần cài thêm thư viện ngoài) xử lý tạo đơn payOS, nhận webhook, kiểm tra trạng thái đơn và phát file mod có watermark.
 - [payos_core.py](payos_core.py): Xử lý chữ ký HMAC-SHA256 chuẩn payOS v2, lưu đơn SQLite, khóa trình duyệt tải lần đầu, nhúng watermark 3 lớp vào file `.zip` và gửi email SMTP (tùy chọn).
 - [tools/trace_leak.py](tools/trace_leak.py): Công cụ giúp bạn quét file `.zip` bị lộ trên mạng để truy ra đúng mã đơn payOS & email đã tải file đó.
@@ -26,7 +71,7 @@ Sao chép `.env.example` thành `.env` và điền thông tin từ trang quản 
 - `PAYOS_API_KEY`
 - `PAYOS_CHECKSUM_KEY`
 - Đổi `APP_SECRET` và `WATERMARK_SECRET` thành chuỗi ngẫu nhiên dài.
-- Nếu chạy trên domain thật (ví dụ `https://jiyumod.vn`), đặt `APP_BASE_URL=https://jiyumod.vn`.
+- Khi thử riêng trên máy, đặt `APP_BASE_URL=http://localhost:149` và `PAYOS_MOCK=1` với cơ sở dữ liệu thử riêng. Không chạy tunnel ở chế độ này.
 
 ### Bước 2: Đặt file mod vào thư mục `storage/`
 Đặt tệp nén mod của bạn vào `storage/AOT3-VietHoa-Jiyu.zip` (hoặc chỉnh `MOD_FILE_PATH` trong `.env`). Khuyến nghị dùng định dạng `.zip` để bật tự động gắn watermark theo từng đơn hàng.
@@ -35,12 +80,12 @@ Sao chép `.env.example` thành `.env` và điền thông tin từ trang quản 
 ```powershell
 python server.py
 ```
-Mở trình duyệt vào `http://localhost:8000` (hoặc domain HTTPS của bạn).
+Mở trình duyệt vào `http://localhost:149` nếu dùng cổng trong tệp mẫu.
 
 ### Bước 4: Cấu hình Webhook trên payOS (khi đưa lên mạng)
 Trong kênh thanh toán tại `my.payos.vn`, cấu hình Webhook URL trỏ về:
 ```text
-https://ten-mien-cua-ban/api/payos-webhook
+https://jiyuu.io.vn/api/payos-webhook
 ```
 *(Ngoài webhook, khi payOS chuyển hướng khách về `returnUrl`, backend cũng tự gọi API `GET /v2/payment-requests/{orderCode}` để xác nhận ngay lập tức trong trường hợp webhook chậm hoặc test trên `localhost`.)*
 
