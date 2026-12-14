@@ -1,0 +1,8 @@
+.env
+data/
+storage/*.zip
+storage/*.rar
+storage/*.7z
+__pycache__/
+*.pyc
+.DS_Store
