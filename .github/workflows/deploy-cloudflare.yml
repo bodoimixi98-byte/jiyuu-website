@@ -1,0 +1,67 @@
+name: Deploy Jiyuu to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jiyuu-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.repository == 'bodoimixi98-byte/jiyuu-website' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment:
+      name: cloudflare-production
+      url: https://jiyuu.io.vn
+    env:
+      WRANGLER_SEND_METRICS: "false"
+      CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Test storefront and Worker
+        run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          python -m unittest discover -s tests -v
+          npm test
+          npm run build
+          ./node_modules/.bin/wrangler versions upload --dry-run
+      - name: Publish this version to the existing Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_API_TOKEN:?Missing Cloudflare API token}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing Cloudflare account ID}"
+          tag="gh-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          ./node_modules/.bin/wrangler versions upload --tag "$tag" --message "GitHub $GITHUB_SHA"
+          ./node_modules/.bin/wrangler versions deploy --version-tag "$tag@100%" --message "GitHub $GITHUB_SHA" --yes
+      - name: Verify the live homepage matches this commit
+        run: |
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error --max-time 12 \
+              "https://jiyuu.io.vn/?revision=$GITHUB_SHA&attempt=$attempt" -o "$RUNNER_TEMP/home.html" &&
+              grep -Fq "<meta name=\"jiyuu-revision\" content=\"$GITHUB_SHA\">" "$RUNNER_TEMP/home.html"; then
+              echo "Verified https://jiyuu.io.vn/ at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::error::The public homepage does not yet show this revision."
+          exit 1

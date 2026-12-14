@@ -289,6 +289,13 @@ class PayOSTestCase(unittest.TestCase):
         home = (out / "index.html").read_text(encoding="utf-8")
         self.assertIn('href="https://jiyuu.io.vn/"', home)
         self.assertIn("fetch('/api/health'", home)
+        self.assertNotIn("jiyuu-revision", home)
+        revision = "a" * 40
+        build_site(out, revision)
+        self.assertIn(f'<meta name="jiyuu-revision" content="{revision}">',
+                      (out / "index.html").read_text(encoding="utf-8"))
+        with self.assertRaises(ValueError):
+            build_site(out, '"><script>')
         (out / ".env").write_text("test")
         with self.assertRaises(RuntimeError):
             build_site(out)

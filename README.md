@@ -26,7 +26,15 @@ npm.cmd run build
 npm.cmd run deploy
 ```
 
-6. Để tự triển khai khi cập nhật GitHub, trong Workers & Pages mở Worker `jiyuu-website`, kết nối kho `bodoimixi98-byte/jiyuu-website`, nhánh `main`, lệnh triển khai `npm run deploy`. Wrangler tự chạy `python tools/build_site.py`. Máy Windows cần nhận bản cập nhật Python riêng. Chỉ thư mục `dist/` được dùng làm tài sản tĩnh. `index.html` ở gốc là thông báo hỗ trợ tạm thời cho GitHub Pages. Khi xác nhận Cloudflare hoạt động, có thể tắt GitHub Pages.
+### Cập nhật website qua GitHub
+
+Chỉnh sửa `HTML/Jiyu.html` cho giao diện hoặc `cloudflare/worker.mjs` cho Worker, rồi đẩy mã lên nhánh `main` hoặc hợp nhất pull request vào nhánh này. Tệp `index.html` ở gốc chỉ là thông báo hỗ trợ của GitHub Pages. Cloudflare phục vụ `dist/index.html` do `tools/build_site.py` tạo ra.
+
+[Deploy Jiyuu to Cloudflare](https://github.com/bodoimixi98-byte/jiyuu-website/actions/workflows/deploy-cloudflare.yml) kiểm thử, đóng gói và triển khai phiên bản Worker kèm tài sản tĩnh. Bước cuối kiểm tra mã commit trên trang chủ. Nếu kiểm thử thất bại, phiên bản cũ tiếp tục phục vụ. Nếu chỉ bước xác minh trang chủ thất bại, kiểm tra phiên bản ở Cloudflare trước khi chạy lại. Có thể chạy thủ công bằng **Run workflow** trên nhánh `main`.
+
+Trong GitHub **Settings → Environments → cloudflare-production**, chỉ cho phép nhánh `main` triển khai. Biến `CLOUDFLARE_ACCOUNT_ID` chứa ID tài khoản. Secret `CLOUDFLARE_API_TOKEN` cần quyền chỉnh sửa Worker `jiyuu-website`. Không đưa khóa payOS, token Tunnel, tệp mod, cơ sở dữ liệu hoặc `.env` lên GitHub.
+
+Quy trình này cập nhật Worker và giao diện. Các thay đổi DNS, tên miền và mã Python đang chạy trên Windows được quản lý riêng. Nếu sửa máy chủ, đồng bộ mã Python trên máy Windows và khởi động lại bằng `Bat-Jiyuu.cmd`.
 
 ### Khởi động trên máy Windows
 
