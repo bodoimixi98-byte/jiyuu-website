@@ -16,4 +16,5 @@ exclude:
   - wrangler.jsonc
   - package.json
   - package-lock.json
+  - Bat-Jiyuu.cmd
   - node_modules

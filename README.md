@@ -36,7 +36,7 @@ Kiểm tra `.env` riêng trên máy, đặt `APP_BASE_URL=https://jiyuu.io.vn`, 
 python -X utf8 tools/run_tunnel.py
 ```
 
-Giữ cửa sổ mở. Nhấn Ctrl+C để dừng API và Tunnel. Không chạy thêm `server.py` cùng cổng. Kiểm tra [API công khai](https://jiyuu.io.vn/api/health) và [API trên máy](http://127.0.0.1:149/api/health). Khi `payosConfigured` và `modFileReady` là `true`, `payosMock` là `false`, hãy kiểm tra xác thực webhook trong payOS. Các cờ này chỉ kiểm tra cấu hình tại máy. Trình duyệt đặt đơn cần giữ cookie để lấy vé tải sau khi quay về từ payOS.
+Trên Windows, bạn cũng có thể nhấp đúp `Bat-Jiyuu.cmd` để chạy lệnh trên. Giữ cửa sổ mở. Nhấn Ctrl+C để dừng API và Tunnel. Không chạy thêm `server.py` cùng cổng. Kiểm tra [API công khai](https://jiyuu.io.vn/api/health) và [API trên máy](http://127.0.0.1:149/api/health). Khi `payosConfigured` và `modFileReady` là `true`, `payosMock` là `false`, hãy kiểm tra xác thực webhook trong payOS. Các cờ này chỉ kiểm tra cấu hình tại máy. Trình duyệt đặt đơn cần giữ cookie để lấy vé tải sau khi quay về từ payOS.
 
 ### Kiểm thử không tạo giao dịch thật
 
