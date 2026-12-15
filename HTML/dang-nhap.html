@@ -196,13 +196,121 @@ label.field-label { display: block; font-weight: 700; font-size: .92rem; margin-
 
 .auth-status { margin-top: 12px; font-size: .88rem; color: #ffd38c; min-height: 1.2em; }
 .auth-status.is-ok { color: var(--jade); }
-.signed-card { display: grid; gap: 16px; }
-.signed-meta {
-  padding: 14px 16px; border-radius: 12px; background: #0a1518; border: 1px solid var(--line);
+.guest-cart-banner {
+  margin-bottom: 16px; padding: 11px 14px; border-radius: 10px;
+  background: #0d2729; border: 1px solid var(--jade); color: #dcfbf4; font-size: .88rem;
 }
-.signed-meta strong { display: block; font-size: 1.08rem; color: var(--jade); }
-.signed-meta span { font-size: .9rem; color: var(--muted); }
-.signed-actions { display: grid; gap: 10px; }
+.account-shell { display: grid; gap: 22px; }
+.account-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  background: linear-gradient(160deg, #13292b 0%, #0d1a1d 100%);
+  border: 1px solid var(--line); border-radius: min(20px, var(--bo-goc));
+  padding: clamp(20px, 2.5vw, 28px); box-shadow: 0 20px 54px #0007;
+}
+.signed-meta {
+  display: grid; gap: 3px;
+}
+.signed-meta strong { display: block; font-size: 1.28rem; color: var(--jade); }
+.signed-meta span { font-size: .92rem; color: var(--muted); }
+.signed-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.signed-actions .btn { min-height: 42px; padding: 0 16px; font-size: .92rem; }
+.account-tabs {
+  display: flex; flex-wrap: wrap; gap: 10px;
+}
+.account-tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 18px; border-radius: 12px; font-weight: 700; font-size: .95rem;
+  background: var(--panel); border: 1px solid var(--line); color: var(--muted);
+  transition: border-color .15s, color .15s, background-color .15s;
+}
+.account-tab[aria-selected="true"] { background: #132c2f; border-color: var(--jade); color: var(--jade); }
+.tab-badge {
+  padding: 1px 8px; border-radius: 99px; font-size: .78rem;
+  background: #0b1c1f; color: var(--text); border: 1px solid #ffffff1c;
+}
+.account-panel {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: min(20px, var(--bo-goc)); padding: clamp(20px, 2.6vw, 30px);
+  box-shadow: 0 20px 54px #0007;
+}
+.panel-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
+}
+.panel-head h2 { font-size: 1.25rem; letter-spacing: -.02em; }
+.cart-list, .order-list { display: grid; gap: 12px; }
+.cart-item {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+  padding: 14px; border-radius: 14px; background: #0a1518; border: 1px solid #ffffff1a;
+}
+.cart-item img {
+  width: 68px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 9px;
+  border: 1px solid var(--line); flex: none; background: #071012;
+}
+.cart-item-info { flex: 1; min-width: 180px; }
+.cart-item-info strong { display: block; font-size: .98rem; line-height: 1.35; }
+.cart-item-info small { color: var(--muted); font-size: .86rem; }
+.cart-qty {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #102024; border: 1px solid var(--line); border-radius: 10px; padding: 4px;
+}
+.cart-qty button {
+  width: 28px; height: 28px; border-radius: 7px; font-weight: 700;
+  background: #152b30; color: var(--text);
+}
+.cart-qty button:hover { background: #1d3c42; color: var(--jade); }
+.cart-qty span { min-width: 24px; text-align: center; font-weight: 700; font-size: .92rem; }
+.cart-item-sub { font-weight: 700; color: var(--jade); min-width: 96px; text-align: right; }
+.cart-remove {
+  padding: 6px 11px; border-radius: 8px; font-size: .84rem; font-weight: 600;
+  color: #ffb8b8; background: #2d1619; border: 1px solid #ff8c8c33;
+}
+.cart-remove:hover { background: #3f1d21; }
+.cart-checkout-box {
+  margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line);
+  display: grid; gap: 14px;
+}
+.cart-contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cart-total-row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  font-size: 1.08rem; font-weight: 700;
+}
+.cart-total-row strong { font-size: 1.38rem; color: var(--jade); }
+.cart-actions-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.cart-actions-row .primary { flex: 1; min-width: 220px; }
+.order-card {
+  padding: 16px; border-radius: 14px; background: #0a1518; border: 1px solid #ffffff1a;
+  display: grid; gap: 10px;
+}
+.order-top {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+}
+.order-code { font-weight: 700; font-size: 1rem; color: var(--text); }
+.order-date { font-size: .84rem; color: var(--muted); margin-left: 8px; }
+.status-pill {
+  display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: .78rem; font-weight: 700;
+}
+.status-paid { background: #0d362d; color: var(--jade); border: 1px solid #46edc555; }
+.status-pending { background: #33270d; color: #ffd38c; border: 1px solid #ffd38c44; }
+.status-cancelled { background: #23282a; color: #acbbbe; border: 1px solid #ffffff22; }
+.order-items { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; color: #d1dedf; font-size: .92rem; }
+.order-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding-top: 10px; border-top: 1px solid #ffffff12;
+}
+.order-amount { font-weight: 700; color: var(--jade); font-size: 1.05rem; }
+.order-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.order-actions .btn { min-height: 38px; padding: 0 14px; font-size: .88rem; }
+.order-wm { font-size: .82rem; color: var(--muted); }
+.empty-box {
+  text-align: center; padding: 28px 16px; border-radius: 14px; background: #0a1518;
+  border: 1px dashed #ffffff24; color: var(--muted); display: grid; gap: 12px; justify-items: center;
+}
+.empty-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+@media (max-width: 760px) {
+  .cart-contact-grid { grid-template-columns: 1fr; }
+  .cart-item-sub { text-align: left; }
+}
 
 footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted); font-size: .875rem; }
 footer .wrap { justify-content: space-between; gap: 1rem; }
@@ -250,6 +358,7 @@ footer .brand svg { width: 34px; height: 30px; }
         <a href="/tai-khoan-ai.html">Tài khoản AI Pro</a>
         <a href="/#cach-mua">Cách mua</a>
         <a href="/#ho-tro">Hỗ trợ</a>
+        <a href="/dang-nhap.html#gio-hang" id="nav-cart-link">Giỏ hàng</a>
         <a href="/dang-nhap.html" id="nav-auth-link" aria-current="page">Đăng nhập</a>
       </nav>
       <a href="/#mua-mod" class="btn primary small"><svg><use href="#bag"/></svg>Mua mod</a>
@@ -258,20 +367,21 @@ footer .brand svg { width: 34px; height: 30px; }
   </header>
 
   <main id="dang-nhap">
-    <div class="wrap auth-shell">
+    <div class="wrap auth-shell" id="auth-guest-shell">
       <section class="auth-brand-card" aria-labelledby="auth-hero-title">
         <div class="auth-emblem" aria-hidden="true"><svg><use href="#dove-logo"/></svg></div>
         <h1 id="auth-hero-title">Tài khoản Jiyu</h1>
-        <p class="auth-lead">Đăng nhập để lưu sẵn thông tin nhận hàng và đồng bộ trải nghiệm khi đặt mua Mod Việt hóa hoặc Tài khoản AI Pro.</p>
+        <p class="auth-lead">Đăng nhập để lưu giỏ hàng, theo dõi lịch sử giao dịch payOS và tải lại bản mod đã mua bất cứ lúc nào.</p>
         <ul class="auth-benefits">
-          <li><svg aria-hidden="true"><use href="#check"/></svg><span>Tự động điền sẵn email nhận hàng trong giao diện thanh toán payOS.</span></li>
-          <li><svg aria-hidden="true"><use href="#check"/></svg><span>Xác thực phiên đăng nhập an toàn với cookie bảo mật HttpOnly.</span></li>
-          <li><svg aria-hidden="true"><use href="#check"/></svg><span>Hỗ trợ nhanh qua Zalo &amp; Facebook khi cần kiểm tra hoặc bảo hành đơn.</span></li>
+          <li><svg aria-hidden="true"><use href="#check"/></svg><span>Lưu lại các sản phẩm đã thêm vào giỏ hàng trên tài khoản của bạn.</span></li>
+          <li><svg aria-hidden="true"><use href="#check"/></svg><span>Xem toàn bộ lịch sử giao dịch, trạng thái payOS và tải lại mod trong thời hạn.</span></li>
+          <li><svg aria-hidden="true"><use href="#check"/></svg><span>Tự động điền sẵn email nhận hàng khi thanh toán payOS.</span></li>
         </ul>
       </section>
 
       <section class="auth-form-card" aria-label="Biểu mẫu đăng nhập và đăng ký">
         <div id="auth-guest">
+          <div class="guest-cart-banner" id="guest-cart-banner" hidden></div>
           <div class="auth-tabs" role="tablist" aria-label="Chế độ tài khoản">
             <button type="button" class="auth-tab" id="tab-login" role="tab" aria-selected="true">Đăng nhập</button>
             <button type="button" class="auth-tab" id="tab-register" role="tab" aria-selected="false">Đăng ký</button>
@@ -333,18 +443,68 @@ footer .brand svg { width: 34px; height: 30px; }
           </button>
           <p class="auth-status" id="auth-status" role="status"></p>
         </div>
+      </section>
+    </div>
 
-        <div id="auth-signed-in" class="signed-card" hidden>
-          <div class="signed-meta">
-            <strong id="signed-username"></strong>
-            <span id="signed-email"></span>
-          </div>
-          <div class="signed-actions">
-            <a href="/" class="btn primary full">Về trang chủ</a>
-            <a href="/tai-khoan-ai.html" class="btn secondary full">Xem Tài khoản AI Pro</a>
-            <button type="button" class="btn secondary full" id="logout-btn">Đăng xuất</button>
-          </div>
+    <div class="wrap account-shell" id="auth-signed-in" hidden>
+      <section class="account-header" aria-label="Thông tin tài khoản">
+        <div class="signed-meta">
+          <strong id="signed-username"></strong>
+          <span id="signed-email"></span>
         </div>
+        <div class="signed-actions">
+          <a href="/" class="btn secondary">Mod AOT 3</a>
+          <a href="/tai-khoan-ai.html" class="btn secondary">Tài khoản AI Pro</a>
+          <button type="button" class="btn secondary" id="logout-btn">Đăng xuất</button>
+        </div>
+      </section>
+
+      <div class="account-tabs" role="tablist" aria-label="Quản lý tài khoản">
+        <button type="button" class="account-tab" id="acc-tab-cart" role="tab" aria-selected="true">
+          <span>Giỏ hàng đã lưu</span>
+          <span class="tab-badge" id="cart-count-badge">0</span>
+        </button>
+        <button type="button" class="account-tab" id="acc-tab-orders" role="tab" aria-selected="false">
+          <span>Lịch sử giao dịch</span>
+          <span class="tab-badge" id="orders-count-badge">0</span>
+        </button>
+      </div>
+
+      <section class="account-panel" id="panel-cart" aria-label="Giỏ hàng đã lưu">
+        <div class="panel-head">
+          <h2>Giỏ hàng trong tài khoản</h2>
+          <button type="button" class="btn secondary small" id="clear-cart-btn" hidden>Xóa hết</button>
+        </div>
+        <div id="cart-items-container" class="cart-list"></div>
+        <form id="cart-checkout-form" class="cart-checkout-box" hidden>
+          <div class="cart-contact-grid">
+            <div>
+              <label class="field-label" for="cart-contact">Tên Facebook hoặc Zalo (tùy chọn)</label>
+              <input class="field-input" id="cart-contact" type="text" maxlength="100" placeholder="VD: Nguyễn Văn A">
+            </div>
+            <div>
+              <label class="field-label" for="cart-phone">Số điện thoại (tùy chọn)</label>
+              <input class="field-input" id="cart-phone" type="tel" maxlength="30" placeholder="09xx xxx xxx">
+            </div>
+          </div>
+          <div class="cart-total-row">
+            <span>Tổng thanh toán</span>
+            <strong id="cart-total-amount">0₫</strong>
+          </div>
+          <div class="cart-actions-row">
+            <button type="submit" class="btn primary" id="cart-checkout-btn">Thanh toán giỏ hàng qua payOS</button>
+          </div>
+          <p class="auth-status" id="cart-status" role="status"></p>
+        </form>
+      </section>
+
+      <section class="account-panel" id="panel-orders" hidden aria-label="Lịch sử giao dịch">
+        <div class="panel-head">
+          <h2>Lịch sử giao dịch payOS</h2>
+          <button type="button" class="btn secondary small" id="refresh-orders-btn">Làm mới</button>
+        </div>
+        <div id="orders-list-container" class="order-list"></div>
+        <p class="auth-status" id="orders-status" role="status"></p>
       </section>
     </div>
   </main>
@@ -416,20 +576,360 @@ $$('.pw-toggle').forEach(btn => {
   };
 });
 
+let currentUser = null;
+const GUEST_CART_KEY = 'jiyu_guest_cart';
+
+function readGuestCart() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GUEST_CART_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter(it => it && it.productId && Number(it.quantity) > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
+function updateGuestBanner() {
+  const banner = $('#guest-cart-banner');
+  const navCart = $('#nav-cart-link');
+  const guestItems = readGuestCart();
+  const totalQty = guestItems.reduce((sum, it) => sum + Number(it.quantity || 1), 0);
+  if (!currentUser && navCart) {
+    navCart.textContent = totalQty > 0 ? `Giỏ hàng (${totalQty})` : 'Giỏ hàng';
+  }
+  if (banner) {
+    if (!currentUser && totalQty > 0) {
+      banner.hidden = false;
+      banner.textContent = `Bạn đang có ${totalQty} sản phẩm trong giỏ tạm. Hãy đăng nhập hoặc tạo tài khoản để lưu vào tài khoản và thanh toán.`;
+    } else {
+      banner.hidden = true;
+    }
+  }
+}
+
+function formatVnd(amount) {
+  return Number(amount || 0).toLocaleString('vi-VN') + '₫';
+}
+
+function formatDate(ts) {
+  if (!ts) return '—';
+  return new Date(Number(ts) * 1000).toLocaleString('vi-VN');
+}
+
+function setAccountTab(tab) {
+  const isCart = tab !== 'orders';
+  $('#acc-tab-cart').setAttribute('aria-selected', String(isCart));
+  $('#acc-tab-orders').setAttribute('aria-selected', String(!isCart));
+  $('#panel-cart').hidden = !isCart;
+  $('#panel-orders').hidden = isCart;
+}
+$('#acc-tab-cart').onclick = () => {
+  setAccountTab('cart');
+  history.replaceState(null, '', '#gio-hang');
+};
+$('#acc-tab-orders').onclick = () => {
+  setAccountTab('orders');
+  history.replaceState(null, '', '#lich-su');
+};
+
+let currentCartItems = [];
+
+function renderCart(data) {
+  const items = Array.isArray(data && data.items) ? data.items : [];
+  currentCartItems = items;
+  const totalQty = Number((data && data.totalQuantity) || 0);
+  const totalAmt = Number((data && data.totalAmount) || 0);
+  $('#cart-count-badge').textContent = String(totalQty);
+  $('#nav-cart-link').textContent = totalQty > 0 ? `Giỏ hàng (${totalQty})` : 'Giỏ hàng';
+  $('#clear-cart-btn').hidden = items.length === 0;
+  $('#cart-checkout-form').hidden = items.length === 0;
+  $('#cart-total-amount').textContent = formatVnd(totalAmt);
+
+  const box = $('#cart-items-container');
+  box.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-box';
+    const p = document.createElement('p');
+    p.textContent = 'Giỏ hàng trong tài khoản của bạn đang trống.';
+    const actions = document.createElement('div');
+    actions.className = 'empty-actions';
+    const a1 = document.createElement('a');
+    a1.href = '/';
+    a1.className = 'btn primary small';
+    a1.textContent = 'Xem Mod AOT 3';
+    const a2 = document.createElement('a');
+    a2.href = '/tai-khoan-ai.html';
+    a2.className = 'btn secondary small';
+    a2.textContent = 'Xem Tài khoản AI Pro';
+    actions.append(a1, a2);
+    empty.append(p, actions);
+    box.appendChild(empty);
+    return;
+  }
+
+  items.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'cart-item';
+
+    const img = document.createElement('img');
+    img.src = item.image || '/og-cover.webp';
+    img.alt = item.title || '';
+
+    const info = document.createElement('div');
+    info.className = 'cart-item-info';
+    const title = document.createElement('strong');
+    title.textContent = item.title || '';
+    const unit = document.createElement('small');
+    unit.textContent = formatVnd(item.unitAmount) + ' / sản phẩm';
+    info.append(title, unit);
+
+    const qtyBox = document.createElement('div');
+    qtyBox.className = 'cart-qty';
+    const minus = document.createElement('button');
+    minus.type = 'button';
+    minus.textContent = '−';
+    minus.setAttribute('aria-label', 'Giảm số lượng');
+    minus.onclick = () => updateCart('set', item.productId, item.quantity - 1);
+
+    const qtySpan = document.createElement('span');
+    qtySpan.textContent = String(item.quantity);
+
+    const plus = document.createElement('button');
+    plus.type = 'button';
+    plus.textContent = '+';
+    plus.setAttribute('aria-label', 'Tăng số lượng');
+    plus.disabled = item.quantity >= (item.maxQty || 20);
+    plus.onclick = () => updateCart('set', item.productId, item.quantity + 1);
+    qtyBox.append(minus, qtySpan, plus);
+
+    const sub = document.createElement('div');
+    sub.className = 'cart-item-sub';
+    sub.textContent = formatVnd(item.subtotal);
+
+    const rem = document.createElement('button');
+    rem.type = 'button';
+    rem.className = 'cart-remove';
+    rem.textContent = 'Xóa';
+    rem.onclick = () => updateCart('remove', item.productId, 0);
+
+    row.append(img, info, qtyBox, sub, rem);
+    box.appendChild(row);
+  });
+}
+
+async function fetchAccountCart() {
+  if (!currentUser) return;
+  try {
+    const res = await fetch('/api/account/cart', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    renderCart(data);
+  } catch {}
+}
+
+async function updateCart(action, productId, quantity, extraItems) {
+  const status = $('#cart-status');
+  status.classList.remove('is-ok');
+  try {
+    const res = await fetch('/api/account/cart/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, productId, quantity, items: extraItems })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Không thể cập nhật giỏ hàng.');
+    renderCart(data);
+  } catch (err) {
+    status.textContent = err.message || 'Lỗi cập nhật giỏ hàng.';
+  }
+}
+
+async function mergeGuestCartIfAny() {
+  const guestItems = readGuestCart();
+  if (!guestItems.length) return;
+  try {
+    const res = await fetch('/api/account/cart/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'merge', items: guestItems })
+    });
+    if (res.ok) {
+      localStorage.removeItem(GUEST_CART_KEY);
+      const data = await res.json();
+      renderCart(data);
+    }
+  } catch {}
+}
+
+function renderOrders(orders) {
+  const list = Array.isArray(orders) ? orders : [];
+  $('#orders-count-badge').textContent = String(list.length);
+  const box = $('#orders-list-container');
+  box.replaceChildren();
+
+  if (!list.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-box';
+    const p = document.createElement('p');
+    p.textContent = 'Bạn chưa có giao dịch nào được lưu trên tài khoản này.';
+    empty.appendChild(p);
+    box.appendChild(empty);
+    return;
+  }
+
+  list.forEach(order => {
+    const card = document.createElement('article');
+    card.className = 'order-card';
+
+    const top = document.createElement('div');
+    top.className = 'order-top';
+    const left = document.createElement('div');
+    const codeEl = document.createElement('span');
+    codeEl.className = 'order-code';
+    codeEl.textContent = 'Đơn #' + order.orderCode;
+    const dateEl = document.createElement('span');
+    dateEl.className = 'order-date';
+    dateEl.textContent = formatDate(order.paidAt || order.createdAt);
+    left.append(codeEl, dateEl);
+
+    const pill = document.createElement('span');
+    pill.className = 'status-pill ' + (order.status === 'PAID' ? 'status-paid' : order.status === 'CANCELLED' ? 'status-cancelled' : 'status-pending');
+    pill.textContent = order.status === 'PAID' ? 'Đã thanh toán' : order.status === 'CANCELLED' ? 'Đã hủy' : 'Chờ thanh toán';
+    top.append(left, pill);
+
+    const ul = document.createElement('ul');
+    ul.className = 'order-items';
+    (order.items || []).forEach(it => {
+      const li = document.createElement('li');
+      li.textContent = `${it.title} × ${it.quantity} — ${formatVnd(it.subtotal)}`;
+      ul.appendChild(li);
+    });
+
+    const foot = document.createElement('div');
+    foot.className = 'order-foot';
+    const amtWrap = document.createElement('div');
+    const amt = document.createElement('div');
+    amt.className = 'order-amount';
+    amt.textContent = formatVnd(order.amount);
+    amtWrap.appendChild(amt);
+    if (order.watermarkId) {
+      const wm = document.createElement('div');
+      wm.className = 'order-wm';
+      wm.textContent = `Mã định danh: ${order.watermarkId} · Còn ${order.remainingDownloads}/${order.maxDownloads} lượt tải`;
+      amtWrap.appendChild(wm);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'order-actions';
+    if (order.status === 'PAID' && order.ticket && order.remainingDownloads > 0) {
+      const form = document.createElement('form');
+      form.method = 'post';
+      form.action = '/api/download';
+      const hidden = document.createElement('input');
+      hidden.type = 'hidden';
+      hidden.name = 'ticket';
+      hidden.value = order.ticket;
+      const btn = document.createElement('button');
+      btn.type = 'submit';
+      btn.className = 'btn primary small';
+      btn.textContent = 'Tải mod Việt hóa';
+      form.append(hidden, btn);
+      actions.appendChild(form);
+    } else if (order.status === 'PENDING' && order.checkoutUrl) {
+      try {
+        const u = new URL(order.checkoutUrl, location.origin);
+        const isPayOS = u.protocol === 'https:' && /(^|\.)payos\.vn$/.test(u.hostname);
+        const isLocalMock = ['localhost', '127.0.0.1'].includes(location.hostname) && u.origin === location.origin && u.pathname.startsWith('/mock-payos');
+        if (isPayOS || isLocalMock) {
+          const payLink = document.createElement('a');
+          payLink.href = u.href;
+          payLink.className = 'btn primary small';
+          payLink.textContent = 'Thanh toán tiếp';
+          actions.appendChild(payLink);
+        }
+      } catch {}
+    }
+
+    foot.append(amtWrap, actions);
+    card.append(top, ul, foot);
+    box.appendChild(card);
+  });
+}
+
+async function fetchAccountOrders() {
+  if (!currentUser) return;
+  const status = $('#orders-status');
+  status.textContent = '';
+  try {
+    const res = await fetch('/api/account/orders', { cache: 'no-store' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Không tải được lịch sử giao dịch.');
+    renderOrders(data.orders);
+  } catch (err) {
+    status.textContent = err.message || 'Lỗi tải lịch sử giao dịch.';
+  }
+}
+
+$('#clear-cart-btn').onclick = () => updateCart('clear');
+$('#refresh-orders-btn').onclick = () => fetchAccountOrders();
+
+$('#cart-checkout-form').onsubmit = async e => {
+  e.preventDefault();
+  if (!currentUser || !currentCartItems.length) return;
+  const btn = $('#cart-checkout-btn');
+  const status = $('#cart-status');
+  status.classList.remove('is-ok');
+  status.textContent = 'Đang tạo đơn hàng payOS…';
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: currentUser.email,
+        fromCart: true,
+        items: currentCartItems.map(it => ({ productId: it.productId, quantity: it.quantity })),
+        contactName: $('#cart-contact').value.trim(),
+        phone: $('#cart-phone').value.trim()
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Không thể tạo đơn thanh toán.');
+    const u = new URL(data.checkoutUrl, location.origin);
+    const isPayOS = u.protocol === 'https:' && /(^|\.)payos\.vn$/.test(u.hostname);
+    const isLocalMock = ['localhost', '127.0.0.1'].includes(location.hostname) && u.origin === location.origin && u.pathname.startsWith('/mock-payos');
+    if (!isPayOS && !isLocalMock) throw new Error('Liên kết thanh toán không hợp lệ.');
+    location.assign(u.href);
+  } catch (err) {
+    status.textContent = err instanceof SyntaxError || err instanceof TypeError
+      ? 'Chưa kết nối được với máy chủ thanh toán.' : err.message;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
 function showAuthState(user) {
-  const signedIn = Boolean(user);
-  $('#auth-guest').hidden = signedIn;
+  currentUser = user || null;
+  const signedIn = Boolean(currentUser);
+  $('#auth-guest-shell').hidden = signedIn;
   $('#auth-signed-in').hidden = !signedIn;
   if (signedIn) {
-    $('#signed-username').textContent = user.username || '';
-    $('#signed-email').textContent = user.email || '';
-    $('#nav-auth-link').textContent = user.username || 'Tài khoản';
+    $('#signed-username').textContent = currentUser.username || '';
+    $('#signed-email').textContent = currentUser.email || '';
+    $('#nav-auth-link').textContent = currentUser.username || 'Tài khoản';
+    setAccountTab(location.hash === '#lich-su' ? 'orders' : 'cart');
+    mergeGuestCartIfAny().then(() => {
+      fetchAccountCart();
+      fetchAccountOrders();
+    });
   } else {
     $('#nav-auth-link').textContent = 'Đăng nhập';
+    updateGuestBanner();
   }
 }
 
 async function fetchSession() {
+  updateGuestBanner();
   try {
     const res = await fetch('/api/auth/me', { cache: 'no-store' });
     if (!res.ok) return;
@@ -438,6 +938,11 @@ async function fetchSession() {
   } catch {}
 }
 fetchSession();
+addEventListener('hashchange', () => {
+  if (!currentUser) return;
+  if (location.hash === '#lich-su') setAccountTab('orders');
+  else if (location.hash === '#gio-hang') setAccountTab('cart');
+});
 
 async function submitAuth(url, payload, button) {
   const status = $('#auth-status');

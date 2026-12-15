@@ -8,6 +8,9 @@ const api = new Map([
   ['/api/auth/login', 'POST'],
   ['/api/auth/register', 'POST'],
   ['/api/auth/logout', 'POST'],
+  ['/api/account/cart', 'GET'],
+  ['/api/account/cart/update', 'POST'],
+  ['/api/account/orders', 'GET'],
 ]);
 
 function error(status, message) {

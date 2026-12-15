@@ -465,6 +465,114 @@ class PayOSTestCase(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(login_user["user"]["email"], "tester@example.com")
 
+    def test_account_saved_cart_and_order_history(self) -> None:
+        # 1. Unauthenticated requests rejected with 401
+        for path, method in (
+            ("/api/account/cart", "GET"),
+            ("/api/account/orders", "GET"),
+            ("/api/account/cart/update", "POST"),
+        ):
+            data = b'{"action":"clear"}' if method == "POST" else None
+            headers = {"Content-Type": "application/json"} if data else {}
+            req = urllib.request.Request(self.base_url + path, data=data, headers=headers, method=method)
+            with self.assertRaises(urllib.error.HTTPError) as err:
+                urllib.request.urlopen(req)
+            self.assertEqual(err.exception.code, 401)
+            err.exception.close()
+
+        # 2. Register user A and save items to cart
+        jar_a = http.cookiejar.CookieJar()
+        opener_a = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar_a))
+
+        def call_a(path: str, payload: dict | None = None) -> tuple[int, dict]:
+            data = json.dumps(payload).encode("utf-8") if payload is not None else None
+            headers = {"Content-Type": "application/json"} if data is not None else {}
+            req = urllib.request.Request(self.base_url + path, data=data, headers=headers)
+            with opener_a.open(req) as resp:
+                return resp.status, json.load(resp)
+
+        call_a(
+            "/api/auth/register",
+            {"username": "cart_buyer", "email": "cart@example.com", "password": "password123"},
+        )
+        _, cart1 = call_a(
+            "/api/account/cart/update",
+            {
+                "action": "merge",
+                "items": [
+                    {"productId": "aot3-mod", "quantity": 3},
+                    {"productId": "chatgpt-business", "quantity": 2},
+                ],
+            },
+        )
+        self.assertEqual(cart1["totalQuantity"], 3)  # aot3-mod clamped to 1 + 2 chatgpt-business
+        self.assertEqual(cart1["totalAmount"], 525000)
+
+        # 3. Logout and log back in: cart persists in account
+        call_a("/api/auth/logout", {})
+        call_a(
+            "/api/auth/login",
+            {"identifier": "cart_buyer", "password": "password123"},
+        )
+        _, persisted = call_a("/api/account/cart")
+        self.assertEqual(persisted["totalAmount"], 525000)
+        self.assertEqual(len(persisted["items"]), 2)
+
+        # 4. Checkout from cart -> creates multi-item order linked to user
+        _, checkout = call_a(
+            "/api/checkout",
+            {
+                "email": "cart@example.com",
+                "fromCart": True,
+                "items": [
+                    {"productId": "aot3-mod", "quantity": 1},
+                    {"productId": "chatgpt-business", "quantity": 2},
+                ],
+                "contactName": "Khach VIP",
+            },
+        )
+        order_code = checkout["orderCode"]
+
+        # Confirm mock payment -> cart is cleared and order appears in history with ticket
+        confirm_body = urllib.parse.urlencode({"orderCode": str(order_code)}).encode("utf-8")
+        with opener_a.open(
+            urllib.request.Request(
+                f"{self.base_url}/mock-payos/confirm",
+                data=confirm_body,
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+                method="POST",
+            )
+        ) as resp:
+            self.assertEqual(resp.status, 200)
+
+        _, cart_after = call_a("/api/account/cart")
+        self.assertEqual(cart_after["items"], [])
+
+        _, history = call_a("/api/account/orders")
+        self.assertEqual(len(history["orders"]), 1)
+        order_rec = history["orders"][0]
+        self.assertEqual(order_rec["orderCode"], order_code)
+        self.assertEqual(order_rec["status"], "PAID")
+        self.assertEqual(order_rec["amount"], 525000)
+        self.assertEqual(len(order_rec["items"]), 2)
+        self.assertIsNotNone(order_rec["ticket"])
+        self.assertTrue(str(order_rec["watermarkId"]).startswith("JY-"))
+
+        # 5. Another user B cannot see user A's orders or cart
+        jar_b = http.cookiejar.CookieJar()
+        opener_b = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar_b))
+        opener_b.open(
+            urllib.request.Request(
+                self.base_url + "/api/auth/register",
+                data=json.dumps(
+                    {"username": "other_user", "email": "other@example.com", "password": "password123"}
+                ).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+        ).close()
+        with opener_b.open(self.base_url + "/api/account/orders") as resp_b:
+            self.assertEqual(json.load(resp_b)["orders"], [])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

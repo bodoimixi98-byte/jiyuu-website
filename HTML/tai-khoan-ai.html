@@ -161,6 +161,8 @@ main, .checkout-view { flex: 1; }
 .catalog-sub { color: var(--muted); font-size: .96rem; }
 .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 290px)); gap: 20px; }
 .catalog-card {
+  display: flex;
+  flex-direction: column;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: min(16px, var(--bo-goc));
@@ -169,7 +171,22 @@ main, .checkout-view { flex: 1; }
   transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 .catalog-card:hover { transform: translateY(-3px); border-color: var(--jade); box-shadow: 0 22px 46px #0008; }
-.catalog-trigger { display: flex; flex-direction: column; width: 100%; height: 100%; text-align: left; }
+.catalog-trigger { display: flex; flex-direction: column; width: 100%; flex: 1; text-align: left; }
+.catalog-actions {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  padding: 0 16px 16px;
+}
+.catalog-btn {
+  min-height: 38px; padding: 0 10px; border-radius: 9px; font-size: .86rem; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background-color .15s, border-color .15s;
+}
+.catalog-btn-buy { background: var(--jade); color: var(--chu-nut); }
+.catalog-btn-buy:hover { background: var(--hover); }
+.catalog-btn-cart { background: #132529; color: var(--text); border: 1px solid var(--line); }
+.catalog-btn-cart:hover { border-color: var(--jade); background: #193136; }
+.catalog-feedback { margin: 0 0 18px; font-size: .92rem; color: var(--jade); min-height: 1.3em; }
+.catalog-feedback a { text-decoration: underline; font-weight: 700; }
 .catalog-thumb { width: 100%; aspect-ratio: 4 / 3; background: #0a1518; overflow: hidden; }
 .catalog-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
 .catalog-card:hover .catalog-thumb img { transform: scale(1.03); }
@@ -326,6 +343,7 @@ footer .brand svg { width: 34px; height: 30px; }
         <a href="/tai-khoan-ai.html" aria-current="page">Tài khoản AI Pro</a>
         <a href="/#cach-mua">Cách mua</a>
         <a href="/#ho-tro">Hỗ trợ</a>
+        <a href="/dang-nhap.html#gio-hang" id="nav-cart-link">Giỏ hàng</a>
         <a href="/dang-nhap.html" id="nav-auth-link">Đăng nhập</a>
       </nav>
       <a href="/" class="btn primary small"><svg><use href="#bag"/></svg>Mod AOT 3</a>
@@ -338,6 +356,7 @@ footer .brand svg { width: 34px; height: 30px; }
       <h1>Tài khoản AI Pro</h1>
       <p class="catalog-sub">Chọn gói tài khoản AI phù hợp để thanh toán tự động qua payOS (VietQR) hoặc liên hệ đặt mua trực tiếp.</p>
     </div>
+    <p class="catalog-feedback" id="catalog-feedback" role="status" hidden></p>
     <div class="catalog-grid" id="ai-catalog-grid"></div>
   </main>
 
@@ -579,18 +598,104 @@ addEventListener('hashchange', () => {
 addEventListener('pageshow', event => { if (event.persisted) refreshCheckout(); });
 refreshCheckout();
 
+const GUEST_CART_KEY = 'jiyu_guest_cart';
+let isAuthenticatedUser = false;
+
+function readGuestCart() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GUEST_CART_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter(it => it && it.productId && Number(it.quantity) > 0) : [];
+  } catch { return []; }
+}
+
+function updateCartBadge(count) {
+  const navCart = $('#nav-cart-link');
+  if (!navCart) return;
+  navCart.textContent = count > 0 ? `Giỏ hàng (${count})` : 'Giỏ hàng';
+}
+
+function syncGuestCartBadge() {
+  const total = readGuestCart().reduce((s, it) => s + Number(it.quantity || 1), 0);
+  updateCartBadge(total);
+}
+
+async function addProductToCart(item) {
+  const feedback = $('#catalog-feedback');
+  if (isAuthenticatedUser && canReachServer) {
+    try {
+      const res = await fetch('/api/account/cart/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'add', productId: item.id, quantity: 1 })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        updateCartBadge(Number(data.totalQuantity || 0));
+        if (feedback) {
+          feedback.hidden = false;
+          const a = document.createElement('a');
+          a.href = '/dang-nhap.html#gio-hang';
+          a.textContent = 'Xem giỏ hàng →';
+          feedback.replaceChildren(
+            document.createTextNode(`Đã lưu "${item.title}" vào giỏ hàng tài khoản. `),
+            a
+          );
+        }
+        return;
+      }
+    } catch {}
+  }
+  const items = readGuestCart();
+  const existing = items.find(it => it.productId === item.id);
+  if (existing) existing.quantity = Math.min(20, Number(existing.quantity || 1) + 1);
+  else items.push({ productId: item.id, quantity: 1 });
+  try { localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items)); } catch {}
+  syncGuestCartBadge();
+  if (feedback) {
+    feedback.hidden = false;
+    const a = document.createElement('a');
+    a.href = '/dang-nhap.html#gio-hang';
+    a.textContent = 'Đăng nhập để lưu & thanh toán →';
+    feedback.replaceChildren(
+      document.createTextNode(`Đã thêm "${item.title}" vào giỏ tạm. `),
+      a
+    );
+  }
+}
+
 async function syncAuthNav() {
   const navAuthLink = $('#nav-auth-link');
+  syncGuestCartBadge();
   if (!canReachServer || !navAuthLink) return;
   try {
     const res = await fetch('/api/auth/me', { headers: { Accept: 'application/json' } });
     if (!res.ok) return;
     const data = await res.json();
     if (data.authenticated && data.user) {
+      isAuthenticatedUser = true;
       navAuthLink.textContent = data.user.username;
       navAuthLink.title = 'Tài khoản: ' + data.user.email;
       const coEmail = $('#co-email');
       if (coEmail && !coEmail.value && data.user.email) coEmail.value = data.user.email;
+      const guestItems = readGuestCart();
+      if (guestItems.length) {
+        const mergeRes = await fetch('/api/account/cart/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'merge', items: guestItems })
+        });
+        if (mergeRes.ok) {
+          try { localStorage.removeItem(GUEST_CART_KEY); } catch {}
+          const merged = await mergeRes.json();
+          updateCartBadge(Number(merged.totalQuantity || 0));
+          return;
+        }
+      }
+      const cartRes = await fetch('/api/account/cart', { cache: 'no-store' });
+      if (cartRes.ok) {
+        const cartData = await cartRes.json();
+        updateCartBadge(Number(cartData.totalQuantity || 0));
+      }
     }
   } catch {}
 }
@@ -646,7 +751,23 @@ function renderCatalog() {
 
     body.append(title, price);
     btn.append(thumb, body);
-    card.appendChild(btn);
+
+    const actions = document.createElement('div');
+    actions.className = 'catalog-actions';
+    const buyBtn = document.createElement('button');
+    buyBtn.type = 'button';
+    buyBtn.className = 'catalog-btn catalog-btn-buy';
+    buyBtn.textContent = 'Mua ngay';
+    buyBtn.onclick = () => openCheckoutView(item);
+
+    const cartBtn = document.createElement('button');
+    cartBtn.type = 'button';
+    cartBtn.className = 'catalog-btn catalog-btn-cart';
+    cartBtn.textContent = 'Thêm vào giỏ';
+    cartBtn.onclick = () => addProductToCart(item);
+
+    actions.append(buyBtn, cartBtn);
+    card.append(btn, actions);
     grid.appendChild(card);
   });
   return items;

@@ -406,10 +406,13 @@ class OrderStore:
                 PRAGMA journal_mode=WAL;
                 CREATE TABLE IF NOT EXISTS orders (
                     order_code INTEGER PRIMARY KEY,
+                    user_id INTEGER,
                     email TEXT NOT NULL,
                     amount INTEGER NOT NULL,
                     product_id TEXT NOT NULL DEFAULT 'aot3-mod',
                     product_name TEXT NOT NULL DEFAULT '',
+                    items_json TEXT NOT NULL DEFAULT '[]',
+                    from_cart INTEGER NOT NULL DEFAULT 0,
                     contact_info TEXT NOT NULL DEFAULT '',
                     status TEXT NOT NULL DEFAULT 'PENDING',
                     payment_link_id TEXT,
@@ -439,18 +442,31 @@ class OrderStore:
                     password_hash TEXT NOT NULL,
                     created_at INTEGER NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS cart_items (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    product_id TEXT NOT NULL,
+                    quantity INTEGER NOT NULL DEFAULT 1,
+                    updated_at INTEGER NOT NULL,
+                    UNIQUE(user_id, product_id),
+                    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+                );
                 """
             )
             existing_cols = {
                 row["name"] for row in conn.execute("PRAGMA table_info(orders)").fetchall()
             }
             for col_name, col_def in (
+                ("user_id", "INTEGER"),
                 ("product_id", "TEXT NOT NULL DEFAULT 'aot3-mod'"),
                 ("product_name", "TEXT NOT NULL DEFAULT ''"),
+                ("items_json", "TEXT NOT NULL DEFAULT '[]'"),
+                ("from_cart", "INTEGER NOT NULL DEFAULT 0"),
                 ("contact_info", "TEXT NOT NULL DEFAULT ''"),
             ):
                 if col_name not in existing_cols:
                     conn.execute(f"ALTER TABLE orders ADD COLUMN {col_name} {col_def}")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id, created_at DESC)")
 
     def allocate_order_code(self) -> int:
         with self._connect() as conn:
@@ -469,15 +485,32 @@ class OrderStore:
         product_id: str = "aot3-mod",
         product_name: str = "",
         contact_info: str = "",
+        user_id: int | None = None,
+        items_json: str = "[]",
+        from_cart: bool = False,
     ) -> None:
         now = int(time.time())
         with self._connect() as conn:
             conn.execute(
                 """
-                INSERT INTO orders (order_code, email, amount, product_id, product_name, contact_info, status, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?)
+                INSERT INTO orders (
+                    order_code, user_id, email, amount, product_id, product_name,
+                    items_json, from_cart, contact_info, status, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)
                 """,
-                (order_code, email, amount, product_id, product_name, contact_info, now),
+                (
+                    order_code,
+                    user_id,
+                    email,
+                    amount,
+                    product_id,
+                    product_name,
+                    items_json,
+                    1 if from_cart else 0,
+                    contact_info,
+                    now,
+                ),
             )
 
     def attach_payment_link(self, order_code: int, payment_link_id: str, checkout_url: str) -> None:
@@ -529,6 +562,72 @@ class OrderStore:
             ).fetchone()
             return dict(row) if row else None
 
+    def get_cart(self, user_id: int) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT product_id, quantity, updated_at FROM cart_items WHERE user_id = ? ORDER BY id ASC",
+                (user_id,),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def set_cart_item(self, user_id: int, product_id: str, quantity: int) -> None:
+        now = int(time.time())
+        with self._connect() as conn:
+            if quantity <= 0:
+                conn.execute(
+                    "DELETE FROM cart_items WHERE user_id = ? AND product_id = ?",
+                    (user_id, product_id),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO cart_items (user_id, product_id, quantity, updated_at)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(user_id, product_id) DO UPDATE SET
+                        quantity = excluded.quantity,
+                        updated_at = excluded.updated_at
+                    """,
+                    (user_id, product_id, quantity, now),
+                )
+
+    def add_cart_item(self, user_id: int, product_id: str, delta: int = 1, max_qty: int = 20) -> None:
+        now = int(time.time())
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT quantity FROM cart_items WHERE user_id = ? AND product_id = ?",
+                (user_id, product_id),
+            ).fetchone()
+            current = int(row["quantity"]) if row else 0
+            new_qty = max(0, min(max_qty, current + delta))
+            if new_qty <= 0:
+                conn.execute(
+                    "DELETE FROM cart_items WHERE user_id = ? AND product_id = ?",
+                    (user_id, product_id),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO cart_items (user_id, product_id, quantity, updated_at)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(user_id, product_id) DO UPDATE SET
+                        quantity = excluded.quantity,
+                        updated_at = excluded.updated_at
+                    """,
+                    (user_id, product_id, new_qty, now),
+                )
+
+    def clear_cart(self, user_id: int) -> None:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM cart_items WHERE user_id = ?", (user_id,))
+
+    def get_orders_for_user(self, user_id: int, limit: int = 50) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
+                (user_id, limit),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
     def find_by_watermark(self, watermark_id: str) -> dict[str, Any] | None:
         with self._connect() as conn:
             row = conn.execute("SELECT * FROM orders WHERE watermark_id = ?", (watermark_id,)).fetchone()
@@ -564,6 +663,20 @@ class OrderStore:
                 """,
                 (wm_id, ticket, now, expires_at, order_code),
             )
+            if order.get("from_cart") and order.get("user_id"):
+                try:
+                    purchased = json.loads(order.get("items_json") or "[]")
+                    purchased_ids = [str(it.get("productId", "")) for it in purchased if isinstance(it, dict)]
+                except (TypeError, ValueError):
+                    purchased_ids = []
+                if purchased_ids:
+                    placeholders = ",".join("?" for _ in purchased_ids)
+                    conn.execute(
+                        f"DELETE FROM cart_items WHERE user_id = ? AND product_id IN ({placeholders})",
+                        (int(order["user_id"]), *purchased_ids),
+                    )
+                else:
+                    conn.execute("DELETE FROM cart_items WHERE user_id = ?", (int(order["user_id"]),))
             updated = conn.execute("SELECT * FROM orders WHERE order_code = ?", (order_code,)).fetchone()
             return dict(updated), True
 
@@ -667,6 +780,7 @@ class PayOSClient:
         base_url: str,
         amount: int | None = None,
         product_name: str | None = None,
+        items: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         clean_base = base_url.rstrip("/")
         return_url = f"{clean_base}/?don=xong&orderCode={order_code}"
@@ -675,7 +789,7 @@ class PayOSClient:
         item_name = (product_name or self.cfg.product_name).strip()
         # Keep bank transfer description <= 25 chars for Napas/VietQR compatibility
         short_code = str(order_code)[-6:]
-        description = f"JIYU AOT3 {short_code}" if product_name is None else f"JIYU {short_code}"
+        description = f"JIYU AOT3 {short_code}" if (product_name is None and not items) else f"JIYU {short_code}"
 
         if self.cfg.payos_mock:
             return {
@@ -696,18 +810,19 @@ class PayOSClient:
             return_url=return_url,
             checksum_key=self.cfg.payos_checksum_key,
         )
+        payos_items = items or [
+            {
+                "name": item_name[:80],
+                "quantity": 1,
+                "price": order_amount,
+            }
+        ]
         payload = {
             "orderCode": order_code,
             "amount": order_amount,
             "description": description,
             "buyerEmail": email,
-            "items": [
-                {
-                    "name": item_name[:80],
-                    "quantity": 1,
-                    "price": order_amount,
-                }
-            ],
+            "items": payos_items,
             "cancelUrl": cancel_url,
             "returnUrl": return_url,
             "expiredAt": int(time.time()) + 15 * 60,

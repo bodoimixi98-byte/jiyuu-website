@@ -76,3 +76,28 @@ test('forwards jiyu_session cookie cleanly to auth routes', async t => {
   assert.equal(loginUrl.href, 'https://api.jiyuu.io.vn/api/auth/login');
   assert.equal(loginInit.method, 'POST');
 });
+
+test('forwards account cart and order history routes with session cookie', async t => {
+  const proxy = t.mock.method(globalThis, 'fetch', async () => Response.json({ok: true}));
+  const sessionCookie = `jiyu_session=12.1999999999.${'c'.repeat(64)}`;
+  const resCart = await worker.fetch(request('/api/account/cart', {
+    headers: { cookie: sessionCookie },
+  }));
+  assert.equal(resCart.status, 200);
+
+  const resCartUpdate = await worker.fetch(request('/api/account/cart/update', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: sessionCookie },
+    body: JSON.stringify({ action: 'add', productId: 'chatgpt-business', quantity: 1 }),
+  }));
+  assert.equal(resCartUpdate.status, 200);
+
+  const resOrders = await worker.fetch(request('/api/account/orders', {
+    headers: { cookie: sessionCookie },
+  }));
+  assert.equal(resOrders.status, 200);
+  assert.equal(proxy.mock.calls.length, 3);
+  assert.equal(proxy.mock.calls[0].arguments[0].href, 'https://api.jiyuu.io.vn/api/account/cart');
+  assert.equal(proxy.mock.calls[1].arguments[0].href, 'https://api.jiyuu.io.vn/api/account/cart/update');
+  assert.equal(proxy.mock.calls[2].arguments[0].href, 'https://api.jiyuu.io.vn/api/account/orders');
+});

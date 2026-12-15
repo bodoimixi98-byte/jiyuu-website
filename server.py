@@ -316,6 +316,98 @@ class JiyuApp:
             self.cfg.app_secret.encode(), f"checkout:{order_code}".encode(), hashlib.sha256
         ).hexdigest()
 
+    def resolve_product(self, product_id: str) -> dict[str, Any] | None:
+        pid = (product_id or "").strip()
+        if pid == "aot3-mod":
+            return {
+                "id": "aot3-mod",
+                "title": self.cfg.product_name,
+                "amount": int(self.cfg.product_price),
+                "image": "/og-cover.webp",
+                "maxQty": 1,
+                "requiresModFile": True,
+            }
+        matched = next(
+            (item for item in load_catalog_products(self.cfg.base_dir) if item.get("id") == pid),
+            None,
+        )
+        if not matched or int(matched.get("amount") or 0) <= 0:
+            return None
+        return {
+            "id": str(matched["id"]),
+            "title": str(matched["title"]),
+            "amount": int(matched["amount"]),
+            "image": str(matched.get("image") or ""),
+            "maxQty": 20,
+            "requiresModFile": False,
+        }
+
+    def get_enriched_cart(self, user_id: int) -> dict[str, Any]:
+        raw_items = self.store.get_cart(user_id)
+        items: list[dict[str, Any]] = []
+        total_qty = 0
+        total_amount = 0
+        for row in raw_items:
+            prod = self.resolve_product(str(row["product_id"]))
+            if not prod:
+                continue
+            qty = max(1, min(int(prod["maxQty"]), int(row["quantity"])))
+            subtotal = int(prod["amount"]) * qty
+            total_qty += qty
+            total_amount += subtotal
+            items.append(
+                {
+                    "productId": prod["id"],
+                    "title": prod["title"],
+                    "unitAmount": int(prod["amount"]),
+                    "quantity": qty,
+                    "maxQty": int(prod["maxQty"]),
+                    "subtotal": subtotal,
+                    "image": prod["image"],
+                }
+            )
+        return {"items": items, "totalQuantity": total_qty, "totalAmount": total_amount}
+
+    def parse_order_items(self, order: dict[str, Any]) -> list[dict[str, Any]]:
+        try:
+            parsed = json.loads(order.get("items_json") or "[]")
+            if isinstance(parsed, list) and parsed:
+                return [item for item in parsed if isinstance(item, dict)]
+        except (TypeError, ValueError):
+            pass
+        pid = str(order.get("product_id") or "aot3-mod")
+        title = str(order.get("product_name") or self.cfg.product_name)
+        amt = int(order.get("amount") or 0)
+        return [{"productId": pid, "title": title, "quantity": 1, "unitAmount": amt, "subtotal": amt}]
+
+    def order_has_mod(self, order: dict[str, Any]) -> bool:
+        if str(order.get("product_id") or "") == "aot3-mod":
+            return True
+        return any(str(it.get("productId") or "") == "aot3-mod" for it in self.parse_order_items(order))
+
+    def serialize_order(self, order: dict[str, Any]) -> dict[str, Any]:
+        is_paid = order["status"] == "PAID"
+        has_mod = self.order_has_mod(order)
+        items = self.parse_order_items(order)
+        remaining = max(0, self.cfg.download_max_uses - int(order["download_count"])) if has_mod else 0
+        return {
+            "orderCode": int(order["order_code"]),
+            "status": order["status"],
+            "productId": str(order.get("product_id") or "aot3-mod"),
+            "productName": str(order.get("product_name") or self.cfg.product_name),
+            "items": items,
+            "amount": int(order["amount"]),
+            "createdAt": int(order["created_at"]),
+            "paidAt": order.get("paid_at"),
+            "expiresAt": order.get("expires_at"),
+            "ticket": order["ticket_token"] if (is_paid and has_mod) else None,
+            "watermarkId": order["watermark_id"] if (is_paid and has_mod) else None,
+            "remainingDownloads": remaining,
+            "maxDownloads": self.cfg.download_max_uses if has_mod else 0,
+            "emailSent": bool(order["email_sent"]),
+            "checkoutUrl": order.get("checkout_url") if order["status"] == "PENDING" else None,
+        }
+
     def send_email_async(self, order: dict[str, Any]) -> None:
         if not self.cfg.smtp_configured or order.get("email_sent"):
             return
@@ -505,6 +597,43 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                 self._send_json(200, {"authenticated": user is not None, "user": user})
                 return
 
+            if path == "/api/account/cart":
+                user = self._current_user()
+                if not user:
+                    self._send_json(401, {"error": "Bạn cần đăng nhập để xem giỏ hàng đã lưu."})
+                    return
+                cart_data = app.get_enriched_cart(int(user["id"]))
+                self._send_json(200, {"ok": True, **cart_data})
+                return
+
+            if path == "/api/account/orders":
+                user = self._current_user()
+                if not user:
+                    self._send_json(401, {"error": "Bạn cần đăng nhập để xem lịch sử giao dịch."})
+                    return
+                orders = app.store.get_orders_for_user(int(user["id"]))
+                serialized: list[dict[str, Any]] = []
+                refreshed_count = 0
+                for order in orders:
+                    if order["status"] == "PENDING" and not app.cfg.payos_mock and refreshed_count < 5:
+                        refreshed_count += 1
+                        try:
+                            info = app.payos.get_payment_info(int(order["order_code"]))
+                            payos_status = str(info.get("status", "")).upper()
+                            amount_paid = int(info.get("amountPaid") or 0)
+                            if payos_status == "PAID" and amount_paid >= int(order["amount"]):
+                                order, newly_paid = app.store.mark_paid(int(order["order_code"]), app.cfg)
+                                if newly_paid:
+                                    app.send_email_async(order)
+                            elif payos_status in ("CANCELLED", "EXPIRED"):
+                                app.store.mark_cancelled(int(order["order_code"]))
+                                order = app.store.get_order(int(order["order_code"])) or order
+                        except Exception as exc:
+                            print(f"[payOS] Lỗi đồng bộ đơn #{order['order_code']}: {exc}")
+                    serialized.append(app.serialize_order(order))
+                self._send_json(200, {"ok": True, "orders": serialized})
+                return
+
             if path == "/api/health":
                 self._send_json(
                     200,
@@ -527,12 +656,16 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     self._send_json(400, {"error": "Mã đơn hàng không hợp lệ."})
                     return
                 order_code = int(raw_code)
-                if not app.cfg.payos_mock:
+                order = app.store.get_order(order_code)
+                current_user = self._current_user()
+                owns_order = bool(
+                    current_user and order and order.get("user_id") and int(order["user_id"]) == int(current_user["id"])
+                )
+                if not app.cfg.payos_mock and not owns_order:
                     proof = self._get_cookie(f"jiyu_order_{order_code}") or ""
                     if not hmac.compare_digest(proof.encode(), app.checkout_cookie(order_code).encode()):
                         self._send_json(403, {"error": "Hãy mở lại đơn trên trình duyệt đã đặt mua."})
                         return
-                order = app.store.get_order(order_code)
                 if not order:
                     self._send_json(404, {"error": "Không tìm thấy đơn hàng."})
                     return
@@ -552,25 +685,7 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     except Exception as exc:
                         print(f"[payOS] Lỗi kiểm tra đơn #{order_code}: {exc}")
 
-                is_paid = order["status"] == "PAID"
-                product_id = str(order.get("product_id") or "aot3-mod")
-                remaining = max(0, app.cfg.download_max_uses - int(order["download_count"]))
-                self._send_json(
-                    200,
-                    {
-                        "orderCode": order_code,
-                        "status": order["status"],
-                        "productId": product_id,
-                        "productName": str(order.get("product_name") or app.cfg.product_name),
-                        "amount": int(order["amount"]),
-                        "ticket": order["ticket_token"] if (is_paid and product_id == "aot3-mod") else None,
-                        "watermarkId": order["watermark_id"] if (is_paid and product_id == "aot3-mod") else None,
-                        "remainingDownloads": remaining,
-                        "maxDownloads": app.cfg.download_max_uses,
-                        "expiresAt": order["expires_at"],
-                        "emailSent": bool(order["email_sent"]),
-                    },
-                )
+                self._send_json(200, app.serialize_order(order))
                 return
 
             if path == "/mock-payos" and app.cfg.payos_mock:
@@ -639,15 +754,75 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                 self._send_json(200, {"ok": True}, self._clear_session_cookie_header())
                 return
 
+            if path == "/api/account/cart/update":
+                user = self._current_user()
+                if not user:
+                    self._send_json(401, {"error": "Bạn cần đăng nhập để lưu giỏ hàng."})
+                    return
+                try:
+                    body = self._read_json()
+                    action = str(body.get("action") or "add").strip()
+                    uid = int(user["id"])
+                    if action == "clear":
+                        app.store.clear_cart(uid)
+                    elif action == "merge":
+                        incoming = body.get("items")
+                        if not isinstance(incoming, list):
+                            raise ValueError("Danh sách sản phẩm giỏ hàng không hợp lệ.")
+                        for entry in incoming[:20]:
+                            if not isinstance(entry, dict):
+                                continue
+                            pid = str(entry.get("productId") or "").strip()
+                            prod = app.resolve_product(pid)
+                            if not prod:
+                                continue
+                            try:
+                                qty = int(entry.get("quantity") or 1)
+                            except (TypeError, ValueError):
+                                qty = 1
+                            if qty > 0:
+                                app.store.add_cart_item(uid, pid, delta=qty, max_qty=int(prod["maxQty"]))
+                    elif action in ("add", "set", "remove"):
+                        pid = str(body.get("productId") or "").strip()
+                        prod = app.resolve_product(pid)
+                        if not prod:
+                            raise ValueError("Sản phẩm không tồn tại.")
+                        if action == "remove":
+                            app.store.set_cart_item(uid, pid, 0)
+                        elif action == "add":
+                            try:
+                                qty = int(body.get("quantity") or 1)
+                            except (TypeError, ValueError):
+                                qty = 1
+                            if qty <= 0:
+                                raise ValueError("Số lượng không hợp lệ.")
+                            app.store.add_cart_item(uid, pid, delta=qty, max_qty=int(prod["maxQty"]))
+                        else:
+                            try:
+                                qty = int(body.get("quantity"))
+                            except (TypeError, ValueError):
+                                raise ValueError("Số lượng không hợp lệ.")
+                            app.store.set_cart_item(uid, pid, min(int(prod["maxQty"]), max(0, qty)))
+                    else:
+                        raise ValueError("Thao tác giỏ hàng không hợp lệ.")
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                cart_data = app.get_enriched_cart(int(user["id"]))
+                self._send_json(200, {"ok": True, **cart_data})
+                return
+
             if path in ("/api/checkout", "/api/payos-webhook") and not app.cfg.payos_configured:
                 self._send_json(503, {"error": "Thanh toán tự động đang tạm dừng. Vui lòng liên hệ Jiyu."})
                 return
 
             if path == "/api/checkout":
+                current_user = self._current_user()
                 try:
                     body = self._read_json()
                     email = validate_email(str(body.get("email", "")))
-                    product_id = str(body.get("productId") or "aot3-mod").strip() or "aot3-mod"
+                    raw_items = body.get("items")
+                    from_cart = bool(body.get("fromCart"))
                     contact_name = str(body.get("contactName") or "").strip()[:100]
                     phone = str(body.get("phone") or "").strip()[:30]
                     contact_info = " | ".join(part for part in (contact_name, phone) if part)
@@ -655,22 +830,69 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     self._send_json(400, {"error": str(exc)})
                     return
 
-                if product_id == "aot3-mod":
-                    if not app.cfg.mod_file_path.is_file():
-                        self._send_json(503, {"error": "File chưa sẵn sàng. Vui lòng liên hệ Jiyu."})
+                order_items: list[dict[str, Any]] = []
+                if isinstance(raw_items, list) and len(raw_items) > 0:
+                    seen_ids: set[str] = set()
+                    for entry in raw_items[:20]:
+                        if not isinstance(entry, dict):
+                            continue
+                        pid = str(entry.get("productId") or "").strip()
+                        if not pid or pid in seen_ids:
+                            continue
+                        prod = app.resolve_product(pid)
+                        if not prod:
+                            self._send_json(400, {"error": "Có sản phẩm không hợp lệ trong giỏ hàng."})
+                            return
+                        if prod["requiresModFile"] and not app.cfg.mod_file_path.is_file():
+                            self._send_json(503, {"error": "File chưa sẵn sàng. Vui lòng liên hệ Jiyu."})
+                            return
+                        try:
+                            qty = int(entry.get("quantity") or 1)
+                        except (TypeError, ValueError):
+                            qty = 1
+                        qty = max(1, min(int(prod["maxQty"]), qty))
+                        seen_ids.add(pid)
+                        unit_amt = int(prod["amount"])
+                        order_items.append(
+                            {
+                                "productId": prod["id"],
+                                "title": prod["title"],
+                                "quantity": qty,
+                                "unitAmount": unit_amt,
+                                "subtotal": unit_amt * qty,
+                            }
+                        )
+                    if not order_items:
+                        self._send_json(400, {"error": "Giỏ hàng trống."})
                         return
-                    amount = app.cfg.product_price
-                    product_name = app.cfg.product_name
-                else:
-                    matched = next(
-                        (item for item in load_catalog_products(app.cfg.base_dir) if item.get("id") == product_id),
-                        None,
+                    amount = sum(int(it["subtotal"]) for it in order_items)
+                    has_mod = any(it["productId"] == "aot3-mod" for it in order_items)
+                    product_id = "aot3-mod" if has_mod else order_items[0]["productId"]
+                    product_name = (
+                        order_items[0]["title"]
+                        if len(order_items) == 1
+                        else f"{order_items[0]['title']} (+{len(order_items) - 1} sản phẩm)"
                     )
-                    if not matched or int(matched.get("amount") or 0) <= 0:
+                else:
+                    product_id = str(body.get("productId") or "aot3-mod").strip() or "aot3-mod"
+                    prod = app.resolve_product(product_id)
+                    if not prod:
                         self._send_json(400, {"error": "Sản phẩm không hợp lệ hoặc chưa hỗ trợ thanh toán."})
                         return
-                    amount = int(matched["amount"])
-                    product_name = str(matched["title"])
+                    if prod["requiresModFile"] and not app.cfg.mod_file_path.is_file():
+                        self._send_json(503, {"error": "File chưa sẵn sàng. Vui lòng liên hệ Jiyu."})
+                        return
+                    amount = int(prod["amount"])
+                    product_name = str(prod["title"])
+                    order_items = [
+                        {
+                            "productId": product_id,
+                            "title": product_name,
+                            "quantity": 1,
+                            "unitAmount": amount,
+                            "subtotal": amount,
+                        }
+                    ]
 
                 try:
                     order_code = app.store.allocate_order_code()
@@ -681,8 +903,19 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                         product_id=product_id,
                         product_name=product_name,
                         contact_info=contact_info,
+                        user_id=int(current_user["id"]) if current_user else None,
+                        items_json=json.dumps(order_items, ensure_ascii=False),
+                        from_cart=from_cart,
                     )
-                    if product_id == "aot3-mod":
+                    payos_items = [
+                        {
+                            "name": str(it["title"])[:80],
+                            "quantity": int(it["quantity"]),
+                            "price": int(it["unitAmount"]),
+                        }
+                        for it in order_items
+                    ]
+                    if len(order_items) == 1 and order_items[0]["productId"] == "aot3-mod" and order_items[0]["quantity"] == 1:
                         link_data = app.payos.create_payment_link(order_code, email, app.cfg.app_base_url)
                     else:
                         link_data = app.payos.create_payment_link(
@@ -691,6 +924,7 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                             app.cfg.app_base_url,
                             amount=amount,
                             product_name=product_name,
+                            items=payos_items,
                         )
                     checkout_url = str(link_data.get("checkoutUrl", ""))
                     payment_link_id = str(link_data.get("paymentLinkId", ""))
