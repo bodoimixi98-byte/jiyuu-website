@@ -945,7 +945,7 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                         )},
                     )
                 except Exception as exc:
-                    print(f"[payOS] Checkout failed: {type(exc).__name__}")
+                    print(f"[payOS] Checkout failed: {type(exc).__name__}: {exc}")
                     self._send_json(502, {"error": "Không thể tạo đơn. Vui lòng liên hệ Jiyu."})
                 return
 

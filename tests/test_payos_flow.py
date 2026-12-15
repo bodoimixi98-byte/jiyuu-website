@@ -573,6 +573,29 @@ class PayOSTestCase(unittest.TestCase):
         with opener_b.open(self.base_url + "/api/account/orders") as resp_b:
             self.assertEqual(json.load(resp_b)["orders"], [])
 
+    def test_payos_client_sends_explicit_user_agent(self) -> None:
+        captured_headers: dict[str, str] = {}
+
+        class FakeResp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return b'{"code":"00","data":{"checkoutUrl":"https://pay.payos.vn/web/ok","paymentLinkId":"ok"}}'
+
+        def fake_urlopen(req, timeout=15):
+            captured_headers.update({k.lower(): v for k, v in req.header_items()})
+            return FakeResp()
+
+        with patch("payos_core.urllib.request.urlopen", side_effect=fake_urlopen):
+            res = self.app.payos._request("GET", "https://api-merchant.payos.vn/v2/payment-requests/1")
+        self.assertEqual(res["code"], "00")
+        self.assertIn("user-agent", captured_headers)
+        self.assertNotIn("Python-urllib", captured_headers["user-agent"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

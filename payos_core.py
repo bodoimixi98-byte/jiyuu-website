@@ -755,6 +755,7 @@ class PayOSClient:
             "x-api-key": self.cfg.payos_api_key,
             "Content-Type": "application/json",
             "Accept": "application/json",
+            "User-Agent": "JiyuStore/1.0 (payOS-v2)",
         }
         data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
         req = urllib.request.Request(url, data=data, headers=headers, method=method)
