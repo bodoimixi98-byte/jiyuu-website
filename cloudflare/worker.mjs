@@ -4,6 +4,10 @@ const api = new Map([
   ['/api/checkout', 'POST'],
   ['/api/payos-webhook', 'POST'],
   ['/api/download', 'POST'],
+  ['/api/auth/me', 'GET'],
+  ['/api/auth/login', 'POST'],
+  ['/api/auth/register', 'POST'],
+  ['/api/auth/logout', 'POST'],
 ]);
 
 function error(status, message) {
@@ -51,7 +55,7 @@ export default {
       if (request.headers.has(name)) headers.set(name, request.headers.get(name));
     }
     const cookies = (request.headers.get('cookie') || '').split(/;\s*/)
-      .filter(value => /^jiyu_(?:order|dl)_\d{1,15}=[a-f0-9]{48,64}$/.test(value));
+      .filter(value => /^jiyu_(?:(?:order|dl)_\d{1,15}=[a-f0-9]{48,64}|session=\d{1,10}\.\d{1,12}\.[a-f0-9]{64})$/.test(value));
     if (cookies.length) headers.set('cookie', cookies.join('; '));
     const target = new URL(url.pathname, local ? 'http://127.0.0.1:149' : 'https://api.jiyuu.io.vn');
     if (url.pathname === '/api/order-status') {

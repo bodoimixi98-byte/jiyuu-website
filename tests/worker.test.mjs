@@ -53,3 +53,26 @@ test('returns a JSON 503 when the tunnel is offline', async t => {
   assert.equal(res.status, 503);
   assert.ok((await res.json()).error);
 });
+
+test('forwards jiyu_session cookie cleanly to auth routes', async t => {
+  const proxy = t.mock.method(globalThis, 'fetch', async () => Response.json({ok: true}));
+  const sessionCookie = `jiyu_session=12.1999999999.${'b'.repeat(64)}`;
+  const orderCookie = `jiyu_order_123=${'a'.repeat(64)}`;
+  const resMe = await worker.fetch(request('/api/auth/me', {
+    headers: { cookie: `other=bad; ${sessionCookie}; ${orderCookie}` },
+  }));
+  assert.equal(resMe.status, 200);
+
+  const resLogin = await worker.fetch(request('/api/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ identifier: 'jiyu_tester', password: 'secret-pass-123' }),
+  }));
+  assert.equal(resLogin.status, 200);
+  const [meUrl, meInit] = proxy.mock.calls[0].arguments;
+  const [loginUrl, loginInit] = proxy.mock.calls[1].arguments;
+  assert.equal(meUrl.href, 'https://api.jiyuu.io.vn/api/auth/me');
+  assert.equal(meInit.headers.get('cookie'), `${sessionCookie}; ${orderCookie}`);
+  assert.equal(loginUrl.href, 'https://api.jiyuu.io.vn/api/auth/login');
+  assert.equal(loginInit.method, 'POST');
+});

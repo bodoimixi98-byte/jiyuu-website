@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080f11">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Đăng nhập — Jiyu</title>
+  <meta name="description" content="Đăng nhập hoặc tạo tài khoản Jiyu để tự động điền thông tin thanh toán payOS và nhận hỗ trợ đơn hàng nhanh hơn.">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:site_name" content="Jiyu">
+  <meta property="og:title" content="Đăng nhập — Jiyu">
+  <meta property="og:description" content="Đăng nhập hoặc đăng ký tài khoản Jiyu.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Đăng nhập — Jiyu">
+  <meta name="twitter:description" content="Đăng nhập hoặc đăng ký tài khoản Jiyu.">
+  <!-- SEO_DYNAMIC_TAGS -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDYgMTA2Ij4KICA8cmVjdCB3aWR0aD0iMTA2IiBoZWlnaHQ9IjEwNiIgcng9IjI0IiBmaWxsPSIjMGIzNjM3Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMiwxMSkiPgogICAgPHBhdGggZmlsbD0iI2MzZTllNSIgZD0iTTQyIDQ5QzQ5IDM4IDQ2IDE2IDYxIDJMNjAgMTUgNjcgNiA2NSAyMSA3MiAxMyA2OSAyOSA3NCAyM0M3NCAzOSA2NSA0OCA1NyA1NFoiLz4KICAgIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0zOSA1MUMyNiA0NyAxNCA0MiAxMCAzNEwyNSAzN0MxNyAzMyA3IDI4IDUgMjFMMjEgMjdDMTMgMjIgNCAxNSAzIDlMMjMgMTlDMTggMTQgMTIgNiAxMyAyIDI3IDE0IDQyIDE1IDUxIDI3IDU2IDMzIDU2IDQxIDY2IDQxIDcxIDQxIDcyIDMyIDgxIDMyIDg2IDMyIDkwIDM1IDkxIDM5TDk5IDQzIDg5IDQ1QzgxIDQ5IDgyIDU3IDY1IDY0IDU3IDY4IDQ0IDY3IDM2IDcwTDI3IDgyIDIyIDgwIDI0IDc0IDE1IDc4IDEwIDc0IDE4IDY4IDYgNjkgMiA2MiAyOCA1N1oiLz4KICAgIDxwYXRoIGZpbGw9IiNhOWRiZDciIGQ9Ik0zMCA2MEM0NiA2MCA2MiA1OCA3NSA1MCA3MCA1OCA2MCA2MiA0NyA2M0wzNSA2NSAyNCA3M1oiLz4KICAgIDxwYXRoIGZpbGw9IiNjM2U5ZTUiIGQ9Ik0xNyAyM0MyOSAyOSA0MiAzNCA0OCA0NCA0MCAzNyAyNyAzMyAxNyAyM1oiLz4KICAgIDxjaXJjbGUgY3g9IjgyLjgiIGN5PSIzOC43IiByPSIyLjA1IiBmaWxsPSIjMDgyYjMyIi8+CiAgPC9nPgo8L3N2Zz4=">
+  <style>
+:root {
+  --jade: #46edc5;
+  --hover: #83ffdc;
+  --bg: #080f12;
+  --panel: #101b1e;
+  --text: #f6faf9;
+  --muted: #acbbbe;
+  --chu-nut: #03251e;
+  --nen-menu: #070f12f2;
+  --line: #95e0d736;
+  --font-chinh: Inter, Arial, sans-serif;
+  --co-chu: 16px;
+  --rong-toi-da: 1410px;
+  --rong-trang: 90vw;
+  --header: 76px;
+  --bo-goc: 18px;
+  --bo-goc-nut: 10px;
+  --cao-nut: 52px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: var(--co-chu); scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 20% 10%, #10353666, transparent 58%), var(--bg);
+  color: var(--text);
+  font: 1rem/1.65 var(--font-chinh);
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; cursor: pointer; touch-action: manipulation; }
+button { border: 0; background: none; padding: 0; }
+button:disabled { cursor: wait; opacity: .65; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, p, ul { margin: 0; }
+svg {
+  width: 1.25rem; height: 1.25rem; stroke: currentColor; stroke-width: 1.8;
+  fill: none; stroke-linejoin: round; stroke-linecap: round; flex: none;
+}
+.symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
+.wrap { width: min(var(--rong-trang), var(--rong-toi-da)); margin-inline: auto; }
+.skip:not(:focus) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.skip:focus { background: var(--jade); color: #05221e; position: fixed; top: 0; left: 0; z-index: 10; padding: 1rem; }
+:focus-visible { outline: 3px solid var(--hover); outline-offset: 4px; }
+::selection { color: var(--bg); background: var(--jade); }
+
+.mast {
+  position: sticky; top: 0; z-index: 5; background: var(--nen-menu);
+  backdrop-filter: blur(18px); border-bottom: 1px solid #ffffff10;
+}
+.topbar, .brand, nav, nav a, .btn, .menu-button, footer .wrap { display: flex; align-items: center; }
+.topbar { height: var(--header); justify-content: space-between; }
+.brand {
+  width: max-content; font-size: 2rem; font-weight: 700; letter-spacing: -.068em;
+  line-height: 1; gap: 9px; transform: skew(-7deg); padding-right: 4px; -webkit-text-stroke: 1px;
+}
+.brand svg { width: 49px; height: 44px; stroke: none; fill: white; transform: skew(7deg) translateY(-2px); }
+nav { height: 100%; gap: clamp(16px, 2.2vw, 40px); }
+nav a {
+  position: relative; height: 100%; font-size: .94rem; font-weight: 500;
+  color: #c4ced0; white-space: nowrap; transition: color .2s;
+}
+nav a::after {
+  content: ""; width: 100%; height: 3px; border-radius: 2px; position: absolute;
+  left: 0; bottom: -1px; background: var(--jade); transform: scaleX(0); transition: transform .25s;
+}
+nav a[aria-current], nav a:hover, footer a:hover { color: var(--jade); }
+nav a[aria-current]::after { transform: scaleX(1); }
+
+.btn { justify-content: center; gap: 10px; min-height: var(--cao-nut); padding: 0 22px; font-weight: 700; font-size: 1rem; border-radius: var(--bo-goc-nut); transition: background-color .15s, border-color .2s; }
+.primary { background: var(--jade); color: var(--chu-nut); }
+.primary:hover { background: var(--hover); }
+.secondary { background: #132529; color: var(--text); border: 1px solid var(--line); }
+.secondary:hover { background: #193136; border-color: var(--jade); }
+.small { min-height: 40px; padding: 0 18px; font-size: .94rem; gap: 8px; }
+.full { width: 100%; }
+.menu-button { display: none; justify-content: center; color: #ebf4f2; }
+
+main { flex: 1; display: grid; align-items: center; padding: clamp(28px, 4vw, 56px) 0; }
+.auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(320px, 460px);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+.auth-brand-card {
+  background: linear-gradient(160deg, #13292b 0%, #0d1a1d 100%);
+  border: 1px solid var(--line);
+  border-radius: min(20px, var(--bo-goc));
+  padding: clamp(26px, 3.2vw, 42px);
+  box-shadow: 0 24px 60px #0007;
+}
+.auth-emblem {
+  width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center;
+  background: #0d3230; border: 1px solid var(--line); margin-bottom: 20px;
+}
+.auth-emblem svg { width: 36px; height: 32px; stroke: none; fill: #fff; }
+.auth-brand-card h1 {
+  display: flex; align-items: center; gap: 18px; font-size: clamp(1.65rem, 2.3vw, 2.15rem);
+  letter-spacing: -.04em; line-height: 1.2; margin-bottom: 14px;
+}
+.auth-brand-card h1::before {
+  display: inline-block; content: ""; width: 5px; height: .85em; transform: skew(-21deg);
+  margin-left: 5px; background: var(--jade); box-shadow: 8px 0 var(--jade);
+}
+.auth-lead { color: #c7d4d6; font-size: .98rem; margin-bottom: 22px; }
+.auth-benefits { list-style: none; padding: 0; display: grid; gap: 13px; }
+.auth-benefits li { display: flex; align-items: flex-start; gap: 11px; color: #d5e2e3; font-size: .94rem; }
+.auth-benefits svg { width: 19px; height: 19px; color: var(--jade); margin-top: 3px; }
+
+.auth-form-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: min(20px, var(--bo-goc));
+  padding: clamp(24px, 2.8vw, 34px);
+  box-shadow: 0 24px 64px #0008;
+}
+.auth-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px;
+  border-radius: 12px; background: #081013; border: 1px solid #ffffff14; margin-bottom: 22px;
+}
+.auth-tab {
+  padding: 9px 12px; border-radius: 8px; font-weight: 700; font-size: .94rem;
+  color: var(--muted); transition: background-color .15s, color .15s;
+}
+.auth-tab[aria-selected="true"] { background: #132c2f; color: var(--jade); }
+
+label.field-label { display: block; font-weight: 700; font-size: .92rem; margin-bottom: 7px; }
+.field { margin-bottom: 16px; }
+.field-input {
+  width: 100%; border-radius: var(--bo-goc-nut); background: #080f12aa;
+  padding: 12px 14px; color: var(--text); border: 1px solid #ffffff2b;
+  transition: border-color .15s;
+}
+.field-input:focus { border-color: var(--jade); outline: none; }
+.pw-wrap { position: relative; }
+.pw-wrap .field-input { padding-right: 76px; }
+.pw-toggle {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  padding: 4px 8px; font-size: .82rem; font-weight: 700; color: var(--jade);
+}
+.auth-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 2px 0 18px; font-size: .9rem;
+}
+.remember { display: inline-flex; align-items: center; gap: 8px; color: #c7d4d6; cursor: pointer; }
+.remember input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--jade); margin: 0; }
+.forgot-btn { color: var(--jade); font-weight: 600; font-size: .88rem; }
+.forgot-btn:hover { text-decoration: underline; }
+.forgot-box {
+  margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; background: #0b181b;
+  border: 1px solid var(--line); font-size: .88rem; color: #c9d7d9;
+}
+.forgot-box a { color: var(--jade); font-weight: 700; }
+
+.auth-divider {
+  display: flex; align-items: center; gap: 12px; margin: 18px 0;
+  font-size: .82rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em;
+}
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+.google-btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: 46px; padding: 0 16px; border-radius: var(--bo-goc-nut);
+  background: #0c1619; border: 1px solid #ffffff24; color: var(--text);
+  font-weight: 600; font-size: .94rem; transition: border-color .2s, background-color .2s;
+}
+.google-btn:hover { border-color: var(--jade); background: #132226; }
+.google-btn svg { width: 19px; height: 19px; stroke: none; }
+
+.auth-status { margin-top: 12px; font-size: .88rem; color: #ffd38c; min-height: 1.2em; }
+.auth-status.is-ok { color: var(--jade); }
+.signed-card { display: grid; gap: 16px; }
+.signed-meta {
+  padding: 14px 16px; border-radius: 12px; background: #0a1518; border: 1px solid var(--line);
+}
+.signed-meta strong { display: block; font-size: 1.08rem; color: var(--jade); }
+.signed-meta span { font-size: .9rem; color: var(--muted); }
+.signed-actions { display: grid; gap: 10px; }
+
+footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted); font-size: .875rem; }
+footer .wrap { justify-content: space-between; gap: 1rem; }
+footer .brand { font-size: 1.55rem; color: white; }
+footer .brand svg { width: 34px; height: 30px; }
+
+@media (max-width: 1100px) {
+  :root { --rong-trang: 93vw; --header: 68px; }
+  .brand { font-size: 1.78rem; }
+  .brand svg { width: 42px; }
+}
+@media (max-width: 900px) {
+  :root { --rong-trang: 91vw; }
+  nav { gap: 14px; }
+  nav a { font-size: .86rem; }
+  .auth-shell { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  :root { --header: 62px; --rong-trang: 92vw; }
+  .menu-button { display: flex; padding: 10px 0 10px 12px; margin-left: 5px; }
+  .menu-button svg { height: 25px; width: 25px; }
+  .small { margin-left: auto; min-height: 36px; gap: 7px; padding: 0 13px; font-size: .88rem; }
+  .small svg { width: 16px; }
+  .brand { font-size: 1.65rem; gap: 6px; }
+  .brand svg { width: 38px; height: 34px; }
+  nav {
+    display: none; position: absolute; top: 100%; left: 0; width: 100%; height: auto;
+    background: #0b1518; box-shadow: 0 18px 25px #02070970; padding: 10px 5vw 18px; border-bottom: 1px solid var(--line);
+  }
+  nav.open { display: block; }
+  nav a { padding: 12px 2px; font-size: 1rem; }
+  nav a::after { display: none; }
+  footer .wrap { flex-wrap: wrap; }
+  footer p { order: 3; width: 100%; }
+}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#dang-nhap">Đến nội dung</a>
+  <header class="mast">
+    <div class="wrap topbar">
+      <a class="brand" href="/" aria-label="Jiyu – Trang chủ"><svg aria-hidden="true"><use href="#dove-logo"/></svg>Jiyu</a>
+      <nav id="nav" aria-label="Điều hướng chính">
+        <a href="/">Tổng quan</a>
+        <a href="/tai-khoan-ai.html">Tài khoản AI Pro</a>
+        <a href="/#cach-mua">Cách mua</a>
+        <a href="/#ho-tro">Hỗ trợ</a>
+        <a href="/dang-nhap.html" id="nav-auth-link" aria-current="page">Đăng nhập</a>
+      </nav>
+      <a href="/#mua-mod" class="btn primary small"><svg><use href="#bag"/></svg>Mua mod</a>
+      <button class="menu-button" aria-label="Mở danh mục" aria-expanded="false" aria-controls="nav"><svg><use href="#menu"/></svg></button>
+    </div>
+  </header>
+
+  <main id="dang-nhap">
+    <div class="wrap auth-shell">
+      <section class="auth-brand-card" aria-labelledby="auth-hero-title">
+        <div class="auth-emblem" aria-hidden="true"><svg><use href="#dove-logo"/></svg></div>
+        <h1 id="auth-hero-title">Tài khoản Jiyu</h1>
+        <p class="auth-lead">Đăng nhập để lưu sẵn thông tin nhận hàng và đồng bộ trải nghiệm khi đặt mua Mod Việt hóa hoặc Tài khoản AI Pro.</p>
+        <ul class="auth-benefits">
+          <li><svg aria-hidden="true"><use href="#check"/></svg><span>Tự động điền sẵn email nhận hàng trong giao diện thanh toán payOS.</span></li>
+          <li><svg aria-hidden="true"><use href="#check"/></svg><span>Xác thực phiên đăng nhập an toàn với cookie bảo mật HttpOnly.</span></li>
+          <li><svg aria-hidden="true"><use href="#check"/></svg><span>Hỗ trợ nhanh qua Zalo &amp; Facebook khi cần kiểm tra hoặc bảo hành đơn.</span></li>
+        </ul>
+      </section>
+
+      <section class="auth-form-card" aria-label="Biểu mẫu đăng nhập và đăng ký">
+        <div id="auth-guest">
+          <div class="auth-tabs" role="tablist" aria-label="Chế độ tài khoản">
+            <button type="button" class="auth-tab" id="tab-login" role="tab" aria-selected="true">Đăng nhập</button>
+            <button type="button" class="auth-tab" id="tab-register" role="tab" aria-selected="false">Đăng ký</button>
+          </div>
+
+          <form id="login-form">
+            <div class="field">
+              <label class="field-label" for="login-id">Tên tài khoản hoặc địa chỉ email *</label>
+              <input class="field-input" id="login-id" type="text" autocomplete="username" maxlength="254" placeholder="nhap@email.com hoặc ten_tai_khoan" required>
+            </div>
+            <div class="field">
+              <label class="field-label" for="login-pw">Mật khẩu *</label>
+              <div class="pw-wrap">
+                <input class="field-input" id="login-pw" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="Nhập mật khẩu" required>
+                <button type="button" class="pw-toggle" data-target="login-pw">Hiện</button>
+              </div>
+            </div>
+            <div class="auth-row">
+              <label class="remember"><input type="checkbox" id="login-remember" checked><span>Ghi nhớ đăng nhập</span></label>
+              <button type="button" class="forgot-btn" id="forgot-toggle">Quên mật khẩu?</button>
+            </div>
+            <div class="forgot-box" id="forgot-box" hidden>
+              Nếu quên mật khẩu, bạn hãy nhắn tin kèm tên tài khoản/email qua <a href="https://zalo.me/0777921538" target="_blank" rel="noopener noreferrer">Zalo 0777 921 538</a> hoặc <a href="https://www.facebook.com/anhmio988/directory_contact_info" target="_blank" rel="noopener noreferrer">Facebook Jiyu</a> để được hỗ trợ cấp lại.
+            </div>
+            <button class="btn primary full" type="submit" id="login-submit">Đăng nhập</button>
+          </form>
+
+          <form id="register-form" hidden>
+            <div class="field">
+              <label class="field-label" for="reg-user">Tên tài khoản *</label>
+              <input class="field-input" id="reg-user" type="text" autocomplete="username" minlength="3" maxlength="32" placeholder="vd: jiyu_member" required>
+            </div>
+            <div class="field">
+              <label class="field-label" for="reg-email">Địa chỉ email *</label>
+              <input class="field-input" id="reg-email" type="email" autocomplete="email" maxlength="254" placeholder="ban@example.com" required>
+            </div>
+            <div class="field">
+              <label class="field-label" for="reg-pw">Mật khẩu (tối thiểu 6 ký tự) *</label>
+              <div class="pw-wrap">
+                <input class="field-input" id="reg-pw" type="password" autocomplete="new-password" minlength="6" maxlength="128" placeholder="Tạo mật khẩu" required>
+                <button type="button" class="pw-toggle" data-target="reg-pw">Hiện</button>
+              </div>
+            </div>
+            <div class="auth-row">
+              <label class="remember"><input type="checkbox" id="reg-remember" checked><span>Ghi nhớ đăng nhập</span></label>
+            </div>
+            <button class="btn primary full" type="submit" id="reg-submit">Tạo tài khoản</button>
+          </form>
+
+          <div class="auth-divider"><span>hoặc</span></div>
+          <button type="button" class="google-btn" id="google-login-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.2-1.4 3.6-5.5 3.6-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.6-2.5C16.8 3.1 14.6 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.2-.2-1.7H12z"/>
+              <path fill="#34A853" d="M3.2 7.4l3.2 2.4C7.3 7.6 9.5 6 12 6c1.9 0 3.1.8 3.9 1.5l2.6-2.5C16.8 3.1 14.6 2 12 2 8.2 2 4.9 4.2 3.2 7.4z"/>
+              <path fill="#FBBC05" d="M12 22c2.6 0 4.8-.9 6.4-2.4l-3-2.5c-.8.6-1.9 1-3.4 1-2.6 0-4.8-1.7-5.6-4.1l-3.2 2.5C4.9 19.8 8.2 22 12 22z"/>
+              <path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.2-.2-1.7H12v3.9h5.5c-.3 1.4-1.1 2.5-2.1 3.2l3 2.5c1.8-1.6 3.2-4.2 3.2-7.9z"/>
+            </svg>
+            <span>Tiếp tục với Google</span>
+          </button>
+          <p class="auth-status" id="auth-status" role="status"></p>
+        </div>
+
+        <div id="auth-signed-in" class="signed-card" hidden>
+          <div class="signed-meta">
+            <strong id="signed-username"></strong>
+            <span id="signed-email"></span>
+          </div>
+          <div class="signed-actions">
+            <a href="/" class="btn primary full">Về trang chủ</a>
+            <a href="/tai-khoan-ai.html" class="btn secondary full">Xem Tài khoản AI Pro</a>
+            <button type="button" class="btn secondary full" id="logout-btn">Đăng xuất</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer><div class="wrap">
+    <a class="brand" href="/"><svg aria-hidden="true"><use href="#dove-logo"/></svg>Jiyu</a>
+    <p>Copyright © Jiyuu. All Rights Reserved. Powered by [Jiyuu]</p>
+    <a href="/">Trang chủ</a>
+  </div></footer>
+
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="dove-logo" viewBox="0 0 100 86">
+      <g id="dove">
+        <path fill="#c3e9e5" d="M42 49C49 38 46 16 61 2L60 15 67 6 65 21 72 13 69 29 74 23C74 39 65 48 57 54Z"/>
+        <path fill="#fff" d="M39 51C26 47 14 42 10 34L25 37C17 33 7 28 5 21L21 27C13 22 4 15 3 9L23 19C18 14 12 6 13 2 27 14 42 15 51 27 56 33 56 41 66 41 71 41 72 32 81 32 86 32 90 35 91 39L99 43 89 45C81 49 82 57 65 64 57 68 44 67 36 70L27 82 22 80 24 74 15 78 10 74 18 68 6 69 2 62 28 57Z"/>
+        <path fill="#a9dbd7" d="M30 60C46 60 62 58 75 50 70 58 60 62 47 63L35 65 24 73Z"/>
+        <path fill="#c3e9e5" d="M17 23C29 29 42 34 48 44 40 37 27 33 17 23Z"/>
+        <circle cx="82.8" cy="38.7" r="2.05" fill="#082b32"/>
+      </g>
+    </symbol>
+    <symbol id="bag" viewBox="0 0 24 24">
+      <path d="M5.8 6.7h12.4c1 0 1.5.6 1.6 1.5l1 11.1c.1 1-.7 1.7-1.6 1.7H4.8c-.9 0-1.7-.7-1.6-1.7l1-11.1c.1-.9.6-1.5 1.6-1.5Z"/>
+      <path d="M8.2 9V6a3.8 3.8 0 1 1 7.6 0v3"/>
+    </symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+  </svg>
+
+  <script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const nav = $('#nav');
+const menu = $('.menu-button');
+
+function setMenu(open) {
+  nav.classList.toggle('open', open);
+  menu.setAttribute('aria-expanded', String(open));
+  menu.setAttribute('aria-label', open ? 'Đóng danh mục' : 'Mở danh mục');
+  menu.querySelector('use').setAttribute('href', open ? '#close' : '#menu');
+}
+menu.onclick = () => setMenu(!nav.classList.contains('open'));
+document.addEventListener('click', event => {
+  if (!menu.contains(event.target)) setMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); menu.focus(); }
+});
+
+function setAuthTab(mode) {
+  const isLogin = mode === 'login';
+  $('#tab-login').setAttribute('aria-selected', String(isLogin));
+  $('#tab-register').setAttribute('aria-selected', String(!isLogin));
+  $('#login-form').hidden = !isLogin;
+  $('#register-form').hidden = isLogin;
+  $('#auth-status').textContent = '';
+  $('#auth-status').classList.remove('is-ok');
+}
+$('#tab-login').onclick = () => setAuthTab('login');
+$('#tab-register').onclick = () => setAuthTab('register');
+$('#forgot-toggle').onclick = () => { $('#forgot-box').hidden = !$('#forgot-box').hidden; };
+
+$$('.pw-toggle').forEach(btn => {
+  btn.onclick = () => {
+    const input = document.getElementById(btn.dataset.target);
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'Ẩn' : 'Hiện';
+  };
+});
+
+function showAuthState(user) {
+  const signedIn = Boolean(user);
+  $('#auth-guest').hidden = signedIn;
+  $('#auth-signed-in').hidden = !signedIn;
+  if (signedIn) {
+    $('#signed-username').textContent = user.username || '';
+    $('#signed-email').textContent = user.email || '';
+    $('#nav-auth-link').textContent = user.username || 'Tài khoản';
+  } else {
+    $('#nav-auth-link').textContent = 'Đăng nhập';
+  }
+}
+
+async function fetchSession() {
+  try {
+    const res = await fetch('/api/auth/me', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    showAuthState(data.authenticated ? data.user : null);
+  } catch {}
+}
+fetchSession();
+
+async function submitAuth(url, payload, button) {
+  const status = $('#auth-status');
+  status.classList.remove('is-ok');
+  status.textContent = 'Đang xử lý…';
+  button.disabled = true;
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Không thể đăng nhập lúc này.');
+    status.classList.add('is-ok');
+    status.textContent = 'Thành công!';
+    showAuthState(data.user);
+  } catch (err) {
+    status.textContent = err instanceof SyntaxError || err instanceof TypeError
+      ? 'Máy chủ xác thực hiện chưa bật. Hãy khởi động lại server trên máy chủ.' : err.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$('#login-form').onsubmit = e => {
+  e.preventDefault();
+  submitAuth('/api/auth/login', {
+    identifier: $('#login-id').value.trim(),
+    password: $('#login-pw').value,
+    remember: $('#login-remember').checked
+  }, $('#login-submit'));
+};
+
+$('#register-form').onsubmit = e => {
+  e.preventDefault();
+  submitAuth('/api/auth/register', {
+    username: $('#reg-user').value.trim(),
+    email: $('#reg-email').value.trim(),
+    password: $('#reg-pw').value,
+    remember: $('#reg-remember').checked
+  }, $('#reg-submit'));
+};
+
+$('#google-login-btn').onclick = () => {
+  const status = $('#auth-status');
+  status.classList.remove('is-ok');
+  status.textContent = 'Đăng nhập bằng Google chưa được kích hoạt trên máy chủ. Vui lòng đăng nhập hoặc đăng ký bằng email và mật khẩu.';
+};
+
+$('#logout-btn').onclick = async () => {
+  try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
+  showAuthState(null);
+  setAuthTab('login');
+};
+  </script>
+</body>
+</html>

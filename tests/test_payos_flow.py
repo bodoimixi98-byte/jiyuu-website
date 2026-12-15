@@ -238,6 +238,20 @@ class PayOSTestCase(unittest.TestCase):
             self.assertEqual(resp.headers.get("Content-Type"), "image/webp")
             self.assertGreater(len(resp.read()), 1000)
 
+        for ai_route in ("/tai-khoan-ai", "/tai-khoan-ai.html"):
+            with urllib.request.urlopen(f"{self.base_url}{ai_route}") as resp:
+                self.assertEqual(resp.status, 200)
+                ai_body = resp.read().decode("utf-8")
+            self.assertIn("Tài khoản AI Pro", ai_body)
+            self.assertIn("ChatGPT Business", ai_body)
+
+        for login_route in ("/dang-nhap", "/dang-nhap.html"):
+            with urllib.request.urlopen(f"{self.base_url}{login_route}") as resp:
+                self.assertEqual(resp.status, 200)
+                login_body = resp.read().decode("utf-8")
+            self.assertIn("Đăng nhập", login_body)
+            self.assertIn("Tài khoản Jiyu", login_body)
+
     def test_webhook_ping_and_live_signature_check(self) -> None:
         # Turn off mock to verify real HMAC webhook enforcement
         live_cfg = Config(**{**self.cfg.__dict__, "payos_mock": False})
@@ -285,11 +299,31 @@ class PayOSTestCase(unittest.TestCase):
         out = self.tmp_path / "dist"
         build_site(out)
         self.assertEqual({p.name for p in out.iterdir()},
-                         {"index.html", "og-cover.webp", "sitemap.xml", "robots.txt"})
+                         {"index.html", "tai-khoan-ai.html", "dang-nhap.html", "og-cover.webp", "sitemap.xml", "robots.txt"})
         home = (out / "index.html").read_text(encoding="utf-8")
         self.assertIn('href="https://jiyuu.io.vn/"', home)
         self.assertIn("fetch('/api/health'", home)
+        self.assertIn('href="/tai-khoan-ai.html">Tài khoản AI Pro</a>', home)
+        self.assertIn('href="/dang-nhap.html" id="nav-auth-link">Đăng nhập</a>', home)
+        self.assertIn("Copyright © Jiyuu. All Rights Reserved. Powered by [Jiyuu]", home)
+        self.assertIn('id="checkout-view"', home)
+        self.assertNotIn('id="ai-catalog-grid"', home)
         self.assertNotIn("jiyuu-revision", home)
+
+        ai_page = (out / "tai-khoan-ai.html").read_text(encoding="utf-8")
+        self.assertIn("ChatGPT Business", ai_page)
+        self.assertIn("250.000", ai_page)
+        self.assertIn("data:image/svg+xml;base64,", ai_page)
+        self.assertIn('href="/dang-nhap.html" id="nav-auth-link">Đăng nhập</a>', ai_page)
+        self.assertIn('id="checkout-view"', ai_page)
+        self.assertIn("Copyright © Jiyuu. All Rights Reserved. Powered by [Jiyuu]", ai_page)
+        self.assertNotIn("jiyuu-revision", ai_page)
+
+        login_page = (out / "dang-nhap.html").read_text(encoding="utf-8")
+        self.assertIn("Tài khoản Jiyu", login_page)
+        self.assertIn("Đăng nhập", login_page)
+        self.assertIn("Copyright © Jiyuu. All Rights Reserved. Powered by [Jiyuu]", login_page)
+        self.assertNotIn("jiyuu-revision", login_page)
         revision = "a" * 40
         build_site(out, revision)
         self.assertIn(f'<meta name="jiyuu-revision" content="{revision}">',
@@ -334,6 +368,102 @@ class PayOSTestCase(unittest.TestCase):
         error.exception.close()
         with client.open(url) as res:
             self.assertTrue(json.load(res)["ticket"])
+
+    def test_catalog_product_payos_checkout(self) -> None:
+        self.app.cfg = replace(self.cfg, payos_mock=False)
+        client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+        link = {"checkoutUrl": "https://pay.payos.vn/test-ai", "paymentLinkId": "link_ai"}
+        payload = json.dumps({
+            "email": "ai@example.com",
+            "productId": "chatgpt-business",
+            "contactName": "Nguyen Van A",
+            "phone": "0988000111",
+        }).encode("utf-8")
+        with patch.object(self.app.payos, "create_payment_link", return_value=link) as mock_create:
+            with client.open(self.base_url + "/api/checkout", data=payload) as res:
+                order = json.load(res)["orderCode"]
+        mock_create.assert_called_once()
+        self.assertEqual(mock_create.call_args.kwargs["amount"], 250000)
+        stored = self.app.store.get_order(order)
+        self.assertEqual(stored["amount"], 250000)
+        self.assertEqual(stored["product_id"], "chatgpt-business")
+        self.assertEqual(stored["contact_info"], "Nguyen Van A | 0988000111")
+
+        data = {"orderCode": order, "amount": 250000, "code": "00", "paymentLinkId": "link_ai"}
+        sig = hmac.new(self.checksum_key.encode(), convert_obj_to_query_str(data).encode(),
+                       hashlib.sha256).hexdigest()
+        body = {"success": True, "code": "00", "data": data, "signature": sig}
+        with client.open(self.base_url + "/api/payos-webhook", data=json.dumps(body).encode()) as res:
+            self.assertEqual(res.status, 200)
+        with client.open(self.base_url + f"/api/order-status?orderCode={order}") as res:
+            status_payload = json.load(res)
+            self.assertEqual(status_payload["status"], "PAID")
+            self.assertEqual(status_payload["productId"], "chatgpt-business")
+            self.assertEqual(status_payload["amount"], 250000)
+            self.assertIsNone(status_payload["ticket"])
+
+    def test_auth_register_login_session_and_logout(self):
+        import http.cookiejar
+        import urllib.error
+
+        jar = http.cookiejar.CookieJar()
+        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+
+        def call_json(path, payload=None):
+            data = json.dumps(payload).encode("utf-8") if payload is not None else None
+            headers = {"Content-Type": "application/json"} if data is not None else {}
+            req = urllib.request.Request(self.base_url + path, data=data, headers=headers)
+            with opener.open(req) as resp:
+                return resp.status, json.load(resp)
+
+        status, reg = call_json(
+            "/api/auth/register",
+            {
+                "username": "jiyu_tester",
+                "email": "tester@example.com",
+                "password": "secret-pass-123",
+                "remember": True,
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(reg["ok"])
+        self.assertEqual(reg["user"]["username"], "jiyu_tester")
+
+        status, me = call_json("/api/auth/me")
+        self.assertEqual(status, 200)
+        self.assertTrue(me["authenticated"])
+        self.assertEqual(me["user"]["email"], "tester@example.com")
+
+        status, out = call_json("/api/auth/logout", {})
+        self.assertEqual(status, 200)
+        self.assertTrue(out["ok"])
+
+        status, me_after = call_json("/api/auth/me")
+        self.assertEqual(status, 200)
+        self.assertFalse(me_after["authenticated"])
+        self.assertIsNone(me_after["user"])
+
+        with self.assertRaises(urllib.error.HTTPError) as wrong_pw:
+            call_json(
+                "/api/auth/login",
+                {"identifier": "tester@example.com", "password": "wrong-password"},
+            )
+        self.assertEqual(wrong_pw.exception.code, 401)
+
+        status, login_email = call_json(
+            "/api/auth/login",
+            {"identifier": "tester@example.com", "password": "secret-pass-123"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(login_email["user"]["username"], "jiyu_tester")
+
+        call_json("/api/auth/logout", {})
+        status, login_user = call_json(
+            "/api/auth/login",
+            {"identifier": "jiyu_tester", "password": "secret-pass-123", "remember": False},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(login_user["user"]["email"], "tester@example.com")
 
 
 if __name__ == "__main__":

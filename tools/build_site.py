@@ -7,27 +7,48 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from server import render_storefront
+from server import render_ai_page, render_login_page, render_storefront
+
+
+def _inject_revision(page: bytes, revision: str) -> bytes:
+    if not revision:
+        return page
+    if not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("Expected a Git commit SHA")
+    # Allow CI to check the exact HTML served after deployment, even with a warm cache.
+    marker = f'<meta name="jiyuu-revision" content="{revision}">'.encode("ascii")
+    updated = page.replace(b"</head>", marker + b"\n</head>", 1)
+    if marker not in updated:
+        raise ValueError("Missing </head> in the HTML page")
+    return updated
 
 
 def build_site(out: Path, revision: str = "") -> None:
-    home = render_storefront(ROOT / "HTML/Jiyu.html", "https://jiyuu.io.vn", 25000)
-    if revision:
-        if not re.fullmatch(r"[a-f0-9]{40}", revision):
-            raise ValueError("Expected a Git commit SHA")
-        # Allow CI to check the exact HTML served after deployment, even with a warm cache.
-        marker = f'<meta name="jiyuu-revision" content="{revision}">'.encode("ascii")
-        home = home.replace(b"</head>", marker + b"\n</head>", 1)
-        if marker not in home:
-            raise ValueError("Missing </head> in the storefront")
+    home = _inject_revision(
+        render_storefront(ROOT / "HTML/Jiyu.html", "https://jiyuu.io.vn", 25000),
+        revision,
+    )
+    ai_page = _inject_revision(
+        render_ai_page(ROOT / "HTML/tai-khoan-ai.html", "https://jiyuu.io.vn"),
+        revision,
+    )
+    login_page = _inject_revision(
+        render_login_page(ROOT / "HTML/dang-nhap.html", "https://jiyuu.io.vn"),
+        revision,
+    )
     content = {
         "index.html": home,
+        "tai-khoan-ai.html": ai_page,
+        "dang-nhap.html": login_page,
         "og-cover.webp": (ROOT / "IMAGE/levi.webp").read_bytes(),
         "robots.txt": b"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://jiyuu.io.vn/sitemap.xml\n",
         "sitemap.xml": (
             b'<?xml version="1.0" encoding="UTF-8"?>\n'
             b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-            b'<url><loc>https://jiyuu.io.vn/</loc></url></urlset>\n'
+            b'<url><loc>https://jiyuu.io.vn/</loc></url>'
+            b'<url><loc>https://jiyuu.io.vn/tai-khoan-ai.html</loc></url>'
+            b'<url><loc>https://jiyuu.io.vn/dang-nhap.html</loc></url>'
+            b'</urlset>\n'
         ),
     }
     out.mkdir(exist_ok=True)

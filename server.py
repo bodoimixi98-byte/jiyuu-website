@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import html
 import ipaddress
 import json
 import mimetypes
+import re
 import threading
+import time
 import urllib.parse
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,10 +23,15 @@ from payos_core import (
     OrderStore,
     PayOSClient,
     build_watermarked_zip,
+    hash_password,
     parse_and_verify_ticket,
     send_download_email,
+    sign_session_token,
     validate_email,
+    validate_username,
+    verify_password,
     verify_payos_webhook,
+    verify_session_token,
 )
 
 
@@ -104,8 +112,109 @@ def _render_mock_payos_html(order: dict[str, Any], product_name: str) -> bytes:
     return page.encode("utf-8")
 
 
+_IMAGE_MIME_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+    ".gif": "image/gif",
+}
+
+
+def _inline_product_image(root_dir: Path, raw_image: str) -> str:
+    """Convert a local IMAGE/ path into an inline data URI so dist/ stays self-contained."""
+    value = raw_image.strip()
+    if not value or value.startswith(("data:", "https://", "http://")):
+        return value
+    image_dir = (root_dir / "IMAGE").resolve()
+    candidate = (root_dir / value).resolve()
+    if not candidate.is_relative_to(image_dir) or not candidate.is_file():
+        return value
+    mime = _IMAGE_MIME_TYPES.get(candidate.suffix.lower())
+    if not mime:
+        return value
+    encoded = base64.b64encode(candidate.read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{encoded}"
+
+
+def _parse_vnd_amount(item: dict[str, Any]) -> int:
+    raw_amount = item.get("amount")
+    if isinstance(raw_amount, int) and raw_amount > 0:
+        return raw_amount
+    digits = re.sub(r"[^\d]", "", str(item.get("price", "")))
+    return int(digits) if digits else 0
+
+
+def load_catalog_products(root_dir: Path) -> list[dict[str, Any]]:
+    """Load product catalog from products.json and inline local images."""
+    catalog_path = root_dir / "products.json"
+    if not catalog_path.is_file():
+        return []
+    raw_items = json.loads(catalog_path.read_text(encoding="utf-8"))
+    if not isinstance(raw_items, list):
+        raise ValueError("products.json must contain a JSON array")
+    products: list[dict[str, Any]] = []
+    for item in raw_items:
+        if not isinstance(item, dict):
+            continue
+        title = str(item.get("title", "")).strip()
+        price = str(item.get("price", "")).strip()
+        if not title or not price:
+            continue
+        products.append(
+            {
+                "id": str(item.get("id", "")).strip(),
+                "title": title,
+                "pricePrefix": str(item.get("pricePrefix", "Từ")).strip(),
+                "price": price,
+                "amount": _parse_vnd_amount(item),
+                "image": _inline_product_image(root_dir, str(item.get("image", ""))),
+                "note": str(item.get("note", "")).strip(),
+                "orderMessage": str(item.get("orderMessage", "")).strip(),
+            }
+        )
+    return products
+
+
+def _inject_products_json(rendered_html: str, root_dir: Path) -> str:
+    """Inject products.json (with inlined local images) into #products-data if present."""
+    products = load_catalog_products(root_dir)
+    if not products:
+        return rendered_html
+    safe_json = json.dumps(products, ensure_ascii=False).replace("</", "<\\/")
+    start_tag = '<script id="products-data" type="application/json">'
+    end_tag = "</script>"
+    start_idx = rendered_html.find(start_tag)
+    if start_idx == -1:
+        return rendered_html
+    content_start = start_idx + len(start_tag)
+    end_idx = rendered_html.find(end_tag, content_start)
+    if end_idx == -1:
+        return rendered_html
+    return rendered_html[:content_start] + safe_json + rendered_html[end_idx:]
+
+
+def render_ai_page(html_path: Path, app_base_url: str) -> bytes:
+    """Render the dedicated Tài khoản AI Pro catalog & checkout page."""
+    raw_html = html_path.read_text(encoding="utf-8")
+    root_dir = html_path.resolve().parent.parent
+    base_url = app_base_url.rstrip("/")
+    page_url = f"{base_url}/tai-khoan-ai.html"
+    og_image_url = f"{base_url}/og-cover.webp"
+    seo_block = (
+        f'<link rel="canonical" href="{html.escape(page_url)}">\n'
+        f'  <meta property="og:url" content="{html.escape(page_url)}">\n'
+        f'  <meta property="og:image" content="{html.escape(og_image_url)}">\n'
+        f'  <meta name="twitter:image" content="{html.escape(og_image_url)}">'
+    )
+    rendered = raw_html.replace("<!-- SEO_DYNAMIC_TAGS -->", seo_block, 1)
+    return _inject_products_json(rendered, root_dir).encode("utf-8")
+
+
 def render_storefront(html_path: Path, app_base_url: str, product_price: int) -> bytes:
     raw_html = html_path.read_text(encoding="utf-8")
+    root_dir = html_path.resolve().parent.parent
     base_url = app_base_url.rstrip("/")
     page_url = f"{base_url}/"
     og_image_url = f"{base_url}/og-cover.webp"
@@ -162,6 +271,22 @@ def render_storefront(html_path: Path, app_base_url: str, product_price: int) ->
         f'  <script type="application/ld+json">{json.dumps(ld_product, ensure_ascii=False)}</script>\n'
         f'  <script type="application/ld+json">{json.dumps(ld_faq, ensure_ascii=False)}</script>'
     )
+    rendered = raw_html.replace("<!-- SEO_DYNAMIC_TAGS -->", seo_block, 1)
+    return _inject_products_json(rendered, root_dir).encode("utf-8")
+
+
+def render_login_page(html_path: Path, app_base_url: str) -> bytes:
+    """Render the dedicated Đăng nhập / Đăng ký page."""
+    raw_html = html_path.read_text(encoding="utf-8")
+    base_url = app_base_url.rstrip("/")
+    page_url = f"{base_url}/dang-nhap.html"
+    og_image_url = f"{base_url}/og-cover.webp"
+    seo_block = (
+        f'<link rel="canonical" href="{html.escape(page_url)}">\n'
+        f'  <meta property="og:url" content="{html.escape(page_url)}">\n'
+        f'  <meta property="og:image" content="{html.escape(og_image_url)}">\n'
+        f'  <meta name="twitter:image" content="{html.escape(og_image_url)}">'
+    )
     return raw_html.replace("<!-- SEO_DYNAMIC_TAGS -->", seo_block, 1).encode("utf-8")
 
 
@@ -173,10 +298,18 @@ class JiyuApp:
         self.store = OrderStore(cfg.db_path)
         self.payos = PayOSClient(cfg)
         self.html_path = cfg.base_dir / "HTML" / "Jiyu.html"
+        self.ai_html_path = cfg.base_dir / "HTML" / "tai-khoan-ai.html"
+        self.login_html_path = cfg.base_dir / "HTML" / "dang-nhap.html"
         self.og_image_path = cfg.base_dir / "IMAGE" / "levi.webp"
 
     def render_index_html(self) -> bytes:
         return render_storefront(self.html_path, self.cfg.app_base_url, self.cfg.product_price)
+
+    def render_ai_page_html(self) -> bytes:
+        return render_ai_page(self.ai_html_path, self.cfg.app_base_url)
+
+    def render_login_page_html(self) -> bytes:
+        return render_login_page(self.login_html_path, self.cfg.app_base_url)
 
     def checkout_cookie(self, order_code: int) -> str:
         return hmac.new(
@@ -265,6 +398,31 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
             morsel = jar.get(name)
             return morsel.value if morsel else None
 
+        def _current_user(self) -> dict[str, Any] | None:
+            token = self._get_cookie("jiyu_session")
+            if not token:
+                return None
+            user_id = verify_session_token(token, app.cfg.app_secret)
+            if user_id is None:
+                return None
+            return app.store.get_user_by_id(user_id)
+
+        def _session_cookie_header(self, user_id: int, remember: bool) -> dict[str, str]:
+            ttl = 30 * 24 * 3600 if remember else 24 * 3600
+            expires_at = int(time.time()) + ttl
+            token = sign_session_token(user_id, expires_at, app.cfg.app_secret)
+            secure = "; Secure" if app.cfg.app_base_url.startswith("https://") else ""
+            return {
+                "Set-Cookie": (
+                    f"jiyu_session={token}; Path=/api/; Max-Age={ttl}; "
+                    f"HttpOnly; SameSite=Lax{secure}"
+                )
+            }
+
+        def _clear_session_cookie_header(self) -> dict[str, str]:
+            secure = "; Secure" if app.cfg.app_base_url.startswith("https://") else ""
+            return {"Set-Cookie": f"jiyu_session=; Path=/api/; Max-Age=0; HttpOnly; SameSite=Lax{secure}"}
+
         def do_HEAD(self) -> None:
             self.do_GET()
 
@@ -277,6 +435,20 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     self._send_bytes(404, b"Missing HTML/Jiyu.html", "text/plain; charset=utf-8")
                     return
                 self._send_bytes(200, app.render_index_html(), "text/html; charset=utf-8")
+                return
+
+            if path in ("/tai-khoan-ai", "/tai-khoan-ai/", "/tai-khoan-ai.html"):
+                if not app.ai_html_path.is_file():
+                    self._send_bytes(404, b"Missing HTML/tai-khoan-ai.html", "text/plain; charset=utf-8")
+                    return
+                self._send_bytes(200, app.render_ai_page_html(), "text/html; charset=utf-8")
+                return
+
+            if path in ("/dang-nhap", "/dang-nhap/", "/dang-nhap.html"):
+                if not app.login_html_path.is_file():
+                    self._send_bytes(404, b"Missing HTML/dang-nhap.html", "text/plain; charset=utf-8")
+                    return
+                self._send_bytes(200, app.render_login_page_html(), "text/html; charset=utf-8")
                 return
 
             if path == "/robots.txt":
@@ -301,6 +473,16 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     "    <changefreq>weekly</changefreq>\n"
                     "    <priority>1.0</priority>\n"
                     "  </url>\n"
+                    "  <url>\n"
+                    f"    <loc>{base_url}/tai-khoan-ai.html</loc>\n"
+                    "    <changefreq>weekly</changefreq>\n"
+                    "    <priority>0.9</priority>\n"
+                    "  </url>\n"
+                    "  <url>\n"
+                    f"    <loc>{base_url}/dang-nhap.html</loc>\n"
+                    "    <changefreq>monthly</changefreq>\n"
+                    "    <priority>0.6</priority>\n"
+                    "  </url>\n"
                     "</urlset>\n"
                 ).encode("utf-8")
                 self._send_bytes(200, sitemap, "application/xml; charset=utf-8")
@@ -316,6 +498,11 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     "image/webp",
                     extra_headers={"Cache-Control": "public, max-age=86400"},
                 )
+                return
+
+            if path == "/api/auth/me":
+                user = self._current_user()
+                self._send_json(200, {"authenticated": user is not None, "user": user})
                 return
 
             if path == "/api/health":
@@ -366,14 +553,18 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                         print(f"[payOS] Lỗi kiểm tra đơn #{order_code}: {exc}")
 
                 is_paid = order["status"] == "PAID"
+                product_id = str(order.get("product_id") or "aot3-mod")
                 remaining = max(0, app.cfg.download_max_uses - int(order["download_count"]))
                 self._send_json(
                     200,
                     {
                         "orderCode": order_code,
                         "status": order["status"],
-                        "ticket": order["ticket_token"] if is_paid else None,
-                        "watermarkId": order["watermark_id"] if is_paid else None,
+                        "productId": product_id,
+                        "productName": str(order.get("product_name") or app.cfg.product_name),
+                        "amount": int(order["amount"]),
+                        "ticket": order["ticket_token"] if (is_paid and product_id == "aot3-mod") else None,
+                        "watermarkId": order["watermark_id"] if (is_paid and product_id == "aot3-mod") else None,
                         "remainingDownloads": remaining,
                         "maxDownloads": app.cfg.download_max_uses,
                         "expiresAt": order["expires_at"],
@@ -392,7 +583,8 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                 if not order:
                     self._send_bytes(404, _render_error_html("Không tìm thấy đơn", "Đơn hàng không tồn tại."), "text/html; charset=utf-8")
                     return
-                self._send_bytes(200, _render_mock_payos_html(order, app.cfg.product_name), "text/html; charset=utf-8")
+                product_label = str(order.get("product_name") or app.cfg.product_name)
+                self._send_bytes(200, _render_mock_payos_html(order, product_label), "text/html; charset=utf-8")
                 return
 
             self._send_json(404, {"error": "Không tìm thấy đường dẫn."})
@@ -401,25 +593,105 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
             parsed = urllib.parse.urlparse(self.path)
             path = parsed.path
 
+            if path == "/api/auth/register":
+                try:
+                    body = self._read_json()
+                    username = validate_username(str(body.get("username", "")))
+                    email = validate_email(str(body.get("email", "")))
+                    password_hash = hash_password(str(body.get("password", "")))
+                    remember = bool(body.get("remember", True))
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                try:
+                    user = app.store.create_user(username, email, password_hash)
+                except ValueError as exc:
+                    self._send_json(409, {"error": str(exc)})
+                    return
+                self._send_json(200, {"ok": True, "user": user}, self._session_cookie_header(int(user["id"]), remember))
+                return
+
+            if path == "/api/auth/login":
+                try:
+                    body = self._read_json()
+                    identifier = str(body.get("identifier", "")).strip()
+                    password = str(body.get("password", ""))
+                    remember = bool(body.get("remember", False))
+                    if not identifier or not password:
+                        raise ValueError("Vui lòng nhập tên tài khoản/email và mật khẩu.")
+                except (ValueError, json.JSONDecodeError) as exc:
+                    self._send_json(400, {"error": str(exc)})
+                    return
+                record = app.store.find_user_by_identifier(identifier)
+                if not record or not verify_password(password, str(record["password_hash"])):
+                    self._send_json(401, {"error": "Tên tài khoản, email hoặc mật khẩu không đúng."})
+                    return
+                user = {
+                    "id": record["id"],
+                    "username": record["username"],
+                    "email": record["email"],
+                    "created_at": record["created_at"],
+                }
+                self._send_json(200, {"ok": True, "user": user}, self._session_cookie_header(int(user["id"]), remember))
+                return
+
+            if path == "/api/auth/logout":
+                self._send_json(200, {"ok": True}, self._clear_session_cookie_header())
+                return
+
             if path in ("/api/checkout", "/api/payos-webhook") and not app.cfg.payos_configured:
                 self._send_json(503, {"error": "Thanh toán tự động đang tạm dừng. Vui lòng liên hệ Jiyu."})
                 return
 
             if path == "/api/checkout":
-                if not app.cfg.mod_file_path.is_file():
-                    self._send_json(503, {"error": "File chưa sẵn sàng. Vui lòng liên hệ Jiyu."})
-                    return
                 try:
                     body = self._read_json()
                     email = validate_email(str(body.get("email", "")))
+                    product_id = str(body.get("productId") or "aot3-mod").strip() or "aot3-mod"
+                    contact_name = str(body.get("contactName") or "").strip()[:100]
+                    phone = str(body.get("phone") or "").strip()[:30]
+                    contact_info = " | ".join(part for part in (contact_name, phone) if part)
                 except (ValueError, json.JSONDecodeError) as exc:
                     self._send_json(400, {"error": str(exc)})
                     return
 
+                if product_id == "aot3-mod":
+                    if not app.cfg.mod_file_path.is_file():
+                        self._send_json(503, {"error": "File chưa sẵn sàng. Vui lòng liên hệ Jiyu."})
+                        return
+                    amount = app.cfg.product_price
+                    product_name = app.cfg.product_name
+                else:
+                    matched = next(
+                        (item for item in load_catalog_products(app.cfg.base_dir) if item.get("id") == product_id),
+                        None,
+                    )
+                    if not matched or int(matched.get("amount") or 0) <= 0:
+                        self._send_json(400, {"error": "Sản phẩm không hợp lệ hoặc chưa hỗ trợ thanh toán."})
+                        return
+                    amount = int(matched["amount"])
+                    product_name = str(matched["title"])
+
                 try:
                     order_code = app.store.allocate_order_code()
-                    app.store.create_order(order_code, email, app.cfg.product_price)
-                    link_data = app.payos.create_payment_link(order_code, email, app.cfg.app_base_url)
+                    app.store.create_order(
+                        order_code,
+                        email,
+                        amount,
+                        product_id=product_id,
+                        product_name=product_name,
+                        contact_info=contact_info,
+                    )
+                    if product_id == "aot3-mod":
+                        link_data = app.payos.create_payment_link(order_code, email, app.cfg.app_base_url)
+                    else:
+                        link_data = app.payos.create_payment_link(
+                            order_code,
+                            email,
+                            app.cfg.app_base_url,
+                            amount=amount,
+                            product_name=product_name,
+                        )
                     checkout_url = str(link_data.get("checkoutUrl", ""))
                     payment_link_id = str(link_data.get("paymentLinkId", ""))
                     if not checkout_url:

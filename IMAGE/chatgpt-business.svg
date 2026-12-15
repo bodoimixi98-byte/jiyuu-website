@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Tài khoản ChatGPT Business">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#071316"/>
+      <stop offset="55%" stop-color="#0d2629"/>
+      <stop offset="100%" stop-color="#09181b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="75%" cy="26%" r="58%">
+      <stop offset="0%" stop-color="#46edc5" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#1d6d66" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#071316" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#83ffdc"/>
+      <stop offset="100%" stop-color="#229f88"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <rect width="800" height="600" fill="url(#glow)"/>
+  <g opacity="0.12" stroke="#83ffdc" stroke-width="1">
+    <path d="M0 120H800M0 240H800M0 360H800M0 480H800"/>
+    <path d="M160 0V600M320 0V600M480 0V600M640 0V600"/>
+  </g>
+  <g transform="translate(595 205)">
+    <circle cx="0" cy="0" r="102" fill="#0d2226" stroke="url(#ring)" stroke-width="3" opacity="0.92"/>
+    <circle cx="0" cy="0" r="74" fill="none" stroke="#46edc5" stroke-width="1.5" stroke-dasharray="6 7" opacity="0.72"/>
+    <g fill="none" stroke="#46edc5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="0,-40 35,-20 35,20 0,40 -35,20 -35,-20"/>
+      <circle cx="0" cy="0" r="12" fill="#83ffdc" stroke="none"/>
+    </g>
+  </g>
+  <g transform="translate(60 126)">
+    <rect width="146" height="36" rx="18" fill="#103633" stroke="#46edc5" stroke-opacity="0.55"/>
+    <text x="73" y="23" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="1.4" fill="#83ffdc">JIYU STORE</text>
+  </g>
+  <text x="60" y="236" font-family="Oswald, Inter, Arial, sans-serif" font-size="70" font-weight="700" letter-spacing="1" fill="#ffffff">CHATGPT</text>
+  <text x="60" y="320" font-family="Oswald, Inter, Arial, sans-serif" font-size="80" font-weight="700" letter-spacing="1.8" fill="#46edc5">BUSINESS</text>
+  <text x="60" y="382" font-family="Inter, Arial, sans-serif" font-size="26" font-weight="600" fill="#d5e4e5">TÀI KHOẢN AI PRO · KHÔNG GIAN RIÊNG</text>
+  <g transform="translate(60 436)">
+    <rect width="150" height="44" rx="10" fill="#46edc5"/>
+    <text x="75" y="29" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700" fill="#03251e">CHÍNH CHỦ</text>
+    <rect x="168" width="212" height="44" rx="10" fill="#132c30" stroke="#95e0d7" stroke-opacity="0.35"/>
+    <text x="274" y="29" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#e5f4f2">BẢO HÀNH ĐẦY ĐỦ</text>
+  </g>
+</svg>

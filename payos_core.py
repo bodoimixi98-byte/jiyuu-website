@@ -24,6 +24,8 @@ from typing import Any
 PAYOS_API_BASE = "https://api-merchant.payos.vn/v2/payment-requests"
 EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 TICKET_RE = re.compile(r"^(\d{1,15})\.([0-9a-f]{64})$")
+USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
+SESSION_RE = re.compile(r"^(\d{1,10})\.(\d{1,12})\.([0-9a-f]{64})$")
 
 # Fingerprints only. Never accept keys previously published in the example file.
 RETIRED_KEY_DIGESTS = frozenset({
@@ -141,6 +143,59 @@ def validate_email(email: str) -> str:
     if not cleaned or len(cleaned) > 254 or not EMAIL_RE.match(cleaned):
         raise ValueError("Email không hợp lệ. Vui lòng kiểm tra lại.")
     return cleaned
+
+
+def validate_username(username: str) -> str:
+    cleaned = username.strip()
+    if not USERNAME_RE.match(cleaned):
+        raise ValueError("Tên tài khoản phải từ 3–32 ký tự (chữ, số, '.', '_', '-').")
+    return cleaned
+
+
+def hash_password(password: str) -> str:
+    if not isinstance(password, str) or len(password) < 6 or len(password) > 128:
+        raise ValueError("Mật khẩu phải từ 6 đến 128 ký tự.")
+    salt = secrets.token_bytes(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 200_000)
+    return f"pbkdf2_sha256$200000${salt.hex()}${dk.hex()}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    if not password or not stored_hash:
+        return False
+    parts = stored_hash.split("$")
+    if len(parts) != 4 or parts[0] != "pbkdf2_sha256":
+        return False
+    try:
+        iters = int(parts[1])
+        salt = bytes.fromhex(parts[2])
+        expected_dk = bytes.fromhex(parts[3])
+    except ValueError:
+        return False
+    if iters < 100_000:
+        return False
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iters)
+    return hmac.compare_digest(dk, expected_dk)
+
+
+def sign_session_token(user_id: int, expires_at: int, app_secret: str) -> str:
+    mac = _hmac_hex(app_secret, f"session:{user_id}:{expires_at}")
+    return f"{user_id}.{expires_at}.{mac}"
+
+
+def verify_session_token(token: str, app_secret: str) -> int | None:
+    match = SESSION_RE.match((token or "").strip())
+    if not match:
+        return None
+    user_id = int(match.group(1))
+    expires_at = int(match.group(2))
+    provided_mac = match.group(3)
+    if expires_at <= int(time.time()):
+        return None
+    expected_mac = _hmac_hex(app_secret, f"session:{user_id}:{expires_at}")
+    if not hmac.compare_digest(expected_mac, provided_mac):
+        return None
+    return user_id
 
 
 def _hmac_hex(secret_key: str, message: str) -> str:
@@ -353,6 +408,9 @@ class OrderStore:
                     order_code INTEGER PRIMARY KEY,
                     email TEXT NOT NULL,
                     amount INTEGER NOT NULL,
+                    product_id TEXT NOT NULL DEFAULT 'aot3-mod',
+                    product_name TEXT NOT NULL DEFAULT '',
+                    contact_info TEXT NOT NULL DEFAULT '',
                     status TEXT NOT NULL DEFAULT 'PENDING',
                     payment_link_id TEXT,
                     checkout_url TEXT,
@@ -374,8 +432,25 @@ class OrderStore:
                     downloaded_at INTEGER NOT NULL,
                     FOREIGN KEY(order_code) REFERENCES orders(order_code)
                 );
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    password_hash TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                );
                 """
             )
+            existing_cols = {
+                row["name"] for row in conn.execute("PRAGMA table_info(orders)").fetchall()
+            }
+            for col_name, col_def in (
+                ("product_id", "TEXT NOT NULL DEFAULT 'aot3-mod'"),
+                ("product_name", "TEXT NOT NULL DEFAULT ''"),
+                ("contact_info", "TEXT NOT NULL DEFAULT ''"),
+            ):
+                if col_name not in existing_cols:
+                    conn.execute(f"ALTER TABLE orders ADD COLUMN {col_name} {col_def}")
 
     def allocate_order_code(self) -> int:
         with self._connect() as conn:
@@ -386,12 +461,23 @@ class OrderStore:
                     return candidate
         raise RuntimeError("Không thể tạo mã đơn hàng duy nhất.")
 
-    def create_order(self, order_code: int, email: str, amount: int) -> None:
+    def create_order(
+        self,
+        order_code: int,
+        email: str,
+        amount: int,
+        product_id: str = "aot3-mod",
+        product_name: str = "",
+        contact_info: str = "",
+    ) -> None:
         now = int(time.time())
         with self._connect() as conn:
             conn.execute(
-                "INSERT INTO orders (order_code, email, amount, status, created_at) VALUES (?, ?, ?, 'PENDING', ?)",
-                (order_code, email, amount, now),
+                """
+                INSERT INTO orders (order_code, email, amount, product_id, product_name, contact_info, status, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?)
+                """,
+                (order_code, email, amount, product_id, product_name, contact_info, now),
             )
 
     def attach_payment_link(self, order_code: int, payment_link_id: str, checkout_url: str) -> None:
@@ -404,6 +490,43 @@ class OrderStore:
     def get_order(self, order_code: int) -> dict[str, Any] | None:
         with self._connect() as conn:
             row = conn.execute("SELECT * FROM orders WHERE order_code = ?", (order_code,)).fetchone()
+            return dict(row) if row else None
+
+    def create_user(self, username: str, email: str, password_hash: str) -> dict[str, Any]:
+        now = int(time.time())
+        with self._connect() as conn:
+            existing = conn.execute(
+                "SELECT username, email FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE",
+                (username, email),
+            ).fetchone()
+            if existing:
+                if str(existing["email"]).lower() == email.lower():
+                    raise ValueError("Email này đã được đăng ký.")
+                raise ValueError("Tên tài khoản này đã được sử dụng.")
+            cur = conn.execute(
+                "INSERT INTO users (username, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
+                (username, email, password_hash, now),
+            )
+            user_id = int(cur.lastrowid)
+        return {"id": user_id, "username": username, "email": email, "created_at": now}
+
+    def find_user_by_identifier(self, identifier: str) -> dict[str, Any] | None:
+        cleaned = identifier.strip()
+        if not cleaned:
+            return None
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE",
+                (cleaned, cleaned),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def get_user_by_id(self, user_id: int) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT id, username, email, created_at FROM users WHERE id = ?",
+                (user_id,),
+            ).fetchone()
             return dict(row) if row else None
 
     def find_by_watermark(self, watermark_id: str) -> dict[str, Any] | None:
@@ -537,13 +660,22 @@ class PayOSClient:
         except urllib.error.URLError as exc:
             raise RuntimeError(f"Không thể kết nối tới cổng thanh toán payOS: {exc.reason}") from exc
 
-    def create_payment_link(self, order_code: int, email: str, base_url: str) -> dict[str, Any]:
+    def create_payment_link(
+        self,
+        order_code: int,
+        email: str,
+        base_url: str,
+        amount: int | None = None,
+        product_name: str | None = None,
+    ) -> dict[str, Any]:
         clean_base = base_url.rstrip("/")
         return_url = f"{clean_base}/?don=xong&orderCode={order_code}"
         cancel_url = f"{clean_base}/?don=huy&orderCode={order_code}"
+        order_amount = int(amount) if amount is not None else self.cfg.product_price
+        item_name = (product_name or self.cfg.product_name).strip()
         # Keep bank transfer description <= 25 chars for Napas/VietQR compatibility
         short_code = str(order_code)[-6:]
-        description = f"JIYU AOT3 {short_code}"
+        description = f"JIYU AOT3 {short_code}" if product_name is None else f"JIYU {short_code}"
 
         if self.cfg.payos_mock:
             return {
@@ -557,7 +689,7 @@ class PayOSClient:
             )
 
         signature = sign_payos_payment_request(
-            amount=self.cfg.product_price,
+            amount=order_amount,
             cancel_url=cancel_url,
             description=description,
             order_code=order_code,
@@ -566,14 +698,14 @@ class PayOSClient:
         )
         payload = {
             "orderCode": order_code,
-            "amount": self.cfg.product_price,
+            "amount": order_amount,
             "description": description,
             "buyerEmail": email,
             "items": [
                 {
-                    "name": self.cfg.product_name[:80],
+                    "name": item_name[:80],
                     "quantity": 1,
-                    "price": self.cfg.product_price,
+                    "price": order_amount,
                 }
             ],
             "cancelUrl": cancel_url,
@@ -598,24 +730,38 @@ class PayOSClient:
 
 
 def send_download_email(cfg: Config, order: dict[str, Any], base_url: str) -> bool:
-    """Send download link email if SMTP is configured. Returns True if sent."""
+    """Send download link or order confirmation email if SMTP is configured. Returns True if sent."""
     if not cfg.smtp_configured:
         return False
-    download_page_url = f"{base_url.rstrip('/')}/#nhan={order['ticket_token']}"
+    product_id = str(order.get("product_id") or "aot3-mod")
+    item_name = str(order.get("product_name") or cfg.product_name)
     msg = EmailMessage()
-    msg["Subject"] = f"[{cfg.product_name}] Link tải mod của bạn (Đơn #{order['order_code']})"
     msg["From"] = cfg.smtp_from
     msg["To"] = order["email"]
-    msg.set_content(
-        f"Cảm ơn bạn đã ủng hộ Jiyu!\n\n"
-        f"Đơn hàng: #{order['order_code']}\n"
-        f"Mã định danh cá nhân: {order['watermark_id']}\n"
-        f"Link tải mod: {download_page_url}\n\n"
-        f"Lưu ý bảo mật:\n"
-        f"- Hãy mở link trên đúng trình duyệt bạn muốn dùng để tải.\n"
-        f"- Link có hiệu lực trong {cfg.download_ttl_hours} giờ và tối đa {cfg.download_max_uses} lượt tải trên cùng trình duyệt.\n"
-        f"- File được gắn mã định danh đơn hàng cá nhân, vui lòng không chia sẻ lại.\n"
-    )
+    if product_id == "aot3-mod":
+        download_page_url = f"{base_url.rstrip('/')}/#nhan={order['ticket_token']}"
+        msg["Subject"] = f"[{item_name}] Link tải mod của bạn (Đơn #{order['order_code']})"
+        msg.set_content(
+            f"Cảm ơn bạn đã ủng hộ Jiyu!\n\n"
+            f"Đơn hàng: #{order['order_code']}\n"
+            f"Mã định danh cá nhân: {order['watermark_id']}\n"
+            f"Link tải mod: {download_page_url}\n\n"
+            f"Lưu ý bảo mật:\n"
+            f"- Hãy mở link trên đúng trình duyệt bạn muốn dùng để tải.\n"
+            f"- Link có hiệu lực trong {cfg.download_ttl_hours} giờ và tối đa {cfg.download_max_uses} lượt tải trên cùng trình duyệt.\n"
+            f"- File được gắn mã định danh đơn hàng cá nhân, vui lòng không chia sẻ lại.\n"
+        )
+    else:
+        amount_str = f"{int(order['amount']):,}".replace(",", ".")
+        msg["Subject"] = f"[{item_name}] Xác nhận đơn hàng #{order['order_code']}"
+        msg.set_content(
+            f"Cảm ơn bạn đã đặt mua tại Jiyu!\n\n"
+            f"Sản phẩm: {item_name}\n"
+            f"Mã đơn hàng: #{order['order_code']}\n"
+            f"Số tiền đã thanh toán: {amount_str}₫\n\n"
+            f"Jiyu đã ghi nhận thanh toán qua payOS và sẽ gửi thông tin tài khoản/kích hoạt qua email này hoặc Zalo/Facebook của bạn trong thời gian sớm nhất.\n"
+            f"Nếu cần nhận gấp, bạn có thể nhắn mã đơn #{order['order_code']} qua Zalo 0777 921 538.\n"
+        )
     with smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=15) as server:
         server.starttls()
         server.login(cfg.smtp_user, cfg.smtp_pass)
