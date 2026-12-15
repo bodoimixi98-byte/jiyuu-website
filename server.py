@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+from giao_dien.bo_lap_ghep import load_catalog_products, render_page_bytes
 from payos_core import (
     Config,
     OrderStore,
@@ -36,6 +37,7 @@ from payos_core import (
 
 
 def _render_error_html(title: str, message: str) -> bytes:
+    """Trang báo lỗi gọn với tone xanh ngọc đồng bộ cùng Jiyu."""
     safe_title = html.escape(title)
     safe_msg = html.escape(message)
     page = f"""<!doctype html>
@@ -45,8 +47,8 @@ def _render_error_html(title: str, message: str) -> bytes:
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{safe_title} — Jiyu</title>
   <style>
-    body {{ margin:0; min-height:100dvh; display:grid; place-items:center; background:#080f12; color:#f6faf9; font:16px/1.6 Inter,Arial,sans-serif; padding:24px; }}
-    .card {{ max-width:460px; width:100%; background:#111f22; border:1px solid #95e0d736; border-radius:18px; padding:28px; box-shadow:0 24px 60px #0008; }}
+    body {{ margin:0; min-height:100dvh; display:grid; place-items:center; background:radial-gradient(ellipse at 75% 15%,#114c4466,transparent 55%),#080f12; color:#f4fbf9; font:16px/1.6 Inter,Arial,sans-serif; padding:24px; }}
+    .card {{ max-width:460px; width:100%; background:linear-gradient(135deg,#162b2b,#0f1e21 70%); border:1px solid #46edc538; border-radius:18px; padding:28px; box-shadow:0 24px 60px #0008; }}
     h1 {{ margin:0 0 12px; font-size:1.4rem; color:#46edc5; }}
     p {{ margin:0 0 22px; color:#d3dddd; }}
     a {{ display:inline-block; background:#46edc5; color:#03251e; font-weight:700; text-decoration:none; padding:12px 20px; border-radius:10px; }}
@@ -65,6 +67,7 @@ def _render_error_html(title: str, message: str) -> bytes:
 
 
 def _render_mock_payos_html(order: dict[str, Any], product_name: str) -> bytes:
+    """Trang giả lập payOS cục bộ khi test (PAYOS_MOCK=1), dùng tone xanh ngọc."""
     order_code = order["order_code"]
     amount = f"{int(order['amount']):,}".replace(",", ".")
     safe_email = html.escape(order["email"])
@@ -76,23 +79,24 @@ def _render_mock_payos_html(order: dict[str, Any], product_name: str) -> bytes:
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Giả lập cổng thanh toán payOS — Đơn #{order_code}</title>
   <style>
-    body {{ margin:0; min-height:100dvh; display:grid; place-items:center; background:#080f12; color:#f6faf9; font:16px/1.6 Inter,Arial,sans-serif; padding:24px; }}
-    .card {{ max-width:440px; width:100%; background:#111f22; border:1px solid #95e0d736; border-radius:18px; padding:28px; }}
-    .badge {{ display:inline-block; font-size:.8rem; font-weight:700; padding:4px 10px; border-radius:99px; background:#0e2e2c; color:#46edc5; margin-bottom:12px; }}
+    body {{ margin:0; min-height:100dvh; display:grid; place-items:center; background:radial-gradient(ellipse at 75% 15%,#114c4466,transparent 55%),#080f12; color:#f4fbf9; font:16px/1.6 Inter,Arial,sans-serif; padding:24px; }}
+    .card {{ max-width:440px; width:100%; background:linear-gradient(135deg,#162b2b,#0f1e21 70%); border:1px solid #46edc538; border-radius:18px; padding:28px; box-shadow:0 24px 60px #0008; }}
+    .badge {{ display:inline-block; font-size:.8rem; font-weight:700; padding:4px 10px; border-radius:99px; background:#0d3a33; color:#46edc5; border:1px solid #46edc544; margin-bottom:12px; }}
     h1 {{ margin:0 0 8px; font-size:1.35rem; }}
-    .meta {{ background:#080f12aa; border:1px solid #ffffff20; border-radius:12px; padding:14px; margin:16px 0 20px; font-size:.94rem; }}
+    .meta {{ background:#071013cc; border:1px solid #46edc52e; border-radius:12px; padding:14px; margin:16px 0 20px; font-size:.94rem; }}
     .meta div {{ display:flex; justify-content:space-between; gap:12px; padding:4px 0; }}
     .actions {{ display:grid; gap:10px; }}
     button, a {{ text-align:center; border:0; cursor:pointer; font:inherit; font-weight:700; padding:13px 18px; border-radius:10px; text-decoration:none; }}
     .ok {{ background:#46edc5; color:#03251e; }}
-    .cancel {{ background:#1a2b2f; color:#f6faf9; border:1px solid #ffffff30; }}
+    .ok:hover {{ background:#83ffdc; }}
+    .cancel {{ background:#102427; color:#f4fbf9; border:1px solid #46edc538; }}
   </style>
 </head>
 <body>
   <main class="card">
     <span class="badge">PAYOS SANDBOX / MOCK LOCAL</span>
     <h1>Xác nhận thanh toán thử nghiệm</h1>
-    <p style="color:#acbbbe;margin:0">Chế độ PAYOS_MOCK=1 đang bật để test luồng thanh toán và tải file có watermark.</p>
+    <p style="color:#9eb7b6;margin:0">Chế độ PAYOS_MOCK=1 đang bật để kiểm tra luồng thanh toán và tải file có đóng dấu.</p>
     <div class="meta">
       <div><span>Sản phẩm</span><strong>{safe_name}</strong></div>
       <div><span>Mã đơn</span><strong>#{order_code}</strong></div>
@@ -112,182 +116,19 @@ def _render_mock_payos_html(order: dict[str, Any], product_name: str) -> bytes:
     return page.encode("utf-8")
 
 
-_IMAGE_MIME_TYPES = {
-    ".png": "image/png",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".webp": "image/webp",
-    ".svg": "image/svg+xml",
-    ".gif": "image/gif",
-}
-
-
-def _inline_product_image(root_dir: Path, raw_image: str) -> str:
-    """Convert a local IMAGE/ path into an inline data URI so dist/ stays self-contained."""
-    value = raw_image.strip()
-    if not value or value.startswith(("data:", "https://", "http://")):
-        return value
-    image_dir = (root_dir / "IMAGE").resolve()
-    candidate = (root_dir / value).resolve()
-    if not candidate.is_relative_to(image_dir) or not candidate.is_file():
-        return value
-    mime = _IMAGE_MIME_TYPES.get(candidate.suffix.lower())
-    if not mime:
-        return value
-    encoded = base64.b64encode(candidate.read_bytes()).decode("ascii")
-    return f"data:{mime};base64,{encoded}"
-
-
-def _parse_vnd_amount(item: dict[str, Any]) -> int:
-    raw_amount = item.get("amount")
-    if isinstance(raw_amount, int) and raw_amount > 0:
-        return raw_amount
-    digits = re.sub(r"[^\d]", "", str(item.get("price", "")))
-    return int(digits) if digits else 0
-
-
-def load_catalog_products(root_dir: Path) -> list[dict[str, Any]]:
-    """Load product catalog from products.json and inline local images."""
-    catalog_path = root_dir / "products.json"
-    if not catalog_path.is_file():
-        return []
-    raw_items = json.loads(catalog_path.read_text(encoding="utf-8"))
-    if not isinstance(raw_items, list):
-        raise ValueError("products.json must contain a JSON array")
-    products: list[dict[str, Any]] = []
-    for item in raw_items:
-        if not isinstance(item, dict):
-            continue
-        title = str(item.get("title", "")).strip()
-        price = str(item.get("price", "")).strip()
-        if not title or not price:
-            continue
-        products.append(
-            {
-                "id": str(item.get("id", "")).strip(),
-                "title": title,
-                "pricePrefix": str(item.get("pricePrefix", "Từ")).strip(),
-                "price": price,
-                "amount": _parse_vnd_amount(item),
-                "image": _inline_product_image(root_dir, str(item.get("image", ""))),
-                "note": str(item.get("note", "")).strip(),
-                "orderMessage": str(item.get("orderMessage", "")).strip(),
-            }
-        )
-    return products
-
-
-def _inject_products_json(rendered_html: str, root_dir: Path) -> str:
-    """Inject products.json (with inlined local images) into #products-data if present."""
-    products = load_catalog_products(root_dir)
-    if not products:
-        return rendered_html
-    safe_json = json.dumps(products, ensure_ascii=False).replace("</", "<\\/")
-    start_tag = '<script id="products-data" type="application/json">'
-    end_tag = "</script>"
-    start_idx = rendered_html.find(start_tag)
-    if start_idx == -1:
-        return rendered_html
-    content_start = start_idx + len(start_tag)
-    end_idx = rendered_html.find(end_tag, content_start)
-    if end_idx == -1:
-        return rendered_html
-    return rendered_html[:content_start] + safe_json + rendered_html[end_idx:]
-
-
 def render_ai_page(html_path: Path, app_base_url: str) -> bytes:
-    """Render the dedicated Tài khoản AI Pro catalog & checkout page."""
-    raw_html = html_path.read_text(encoding="utf-8")
-    root_dir = html_path.resolve().parent.parent
-    base_url = app_base_url.rstrip("/")
-    page_url = f"{base_url}/tai-khoan-ai.html"
-    og_image_url = f"{base_url}/og-cover.webp"
-    seo_block = (
-        f'<link rel="canonical" href="{html.escape(page_url)}">\n'
-        f'  <meta property="og:url" content="{html.escape(page_url)}">\n'
-        f'  <meta property="og:image" content="{html.escape(og_image_url)}">\n'
-        f'  <meta name="twitter:image" content="{html.escape(og_image_url)}">'
-    )
-    rendered = raw_html.replace("<!-- SEO_DYNAMIC_TAGS -->", seo_block, 1)
-    return _inject_products_json(rendered, root_dir).encode("utf-8")
+    """Lắp ghép trang Tài khoản AI Pro từ thư mục giao_dien/."""
+    return render_page_bytes(html_path.resolve().parent.parent, "tai_khoan_ai", app_base_url)
 
 
 def render_storefront(html_path: Path, app_base_url: str, product_price: int) -> bytes:
-    raw_html = html_path.read_text(encoding="utf-8")
-    root_dir = html_path.resolve().parent.parent
-    base_url = app_base_url.rstrip("/")
-    page_url = f"{base_url}/"
-    og_image_url = f"{base_url}/og-cover.webp"
-    ld_product = {
-        "@context": "https://schema.org",
-        "@type": "Product",
-        "name": "Mod Việt Hóa Attack on Titan 3 (PC)",
-        "description": "Bản Mod Việt Hóa Attack on Titan 3 cho PC (Windows) thực hiện bởi Jiyu.",
-        "image": [og_image_url],
-        "brand": {"@type": "Brand", "name": "Jiyu"},
-        "offers": {
-            "@type": "Offer",
-            "url": page_url,
-            "priceCurrency": "VND",
-            "price": str(product_price),
-            "availability": "https://schema.org/InStock",
-        },
-    }
-    ld_faq = {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "Mod Việt Hóa Attack on Titan 3 dùng cho máy nào?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Bản mod tương thích với game Attack on Titan 3 trên PC (Windows). Bạn cần cài sẵn game gốc trước khi chép file mod Việt hóa.",
-                },
-            },
-            {
-                "@type": "Question",
-                "name": "Thanh toán qua payOS xong bao lâu thì nhận được file?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Hệ thống xác nhận giao dịch chuyển khoản VietQR tự động trong vài giây và mở nút tải mod trực tiếp ngay trên trình duyệt của bạn.",
-                },
-            },
-            {
-                "@type": "Question",
-                "name": "Cần hỗ trợ cài đặt mod Việt hóa thì liên hệ ở đâu?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Bạn có thể nhắn trực tiếp cho Jiyu qua Facebook hoặc Zalo 0777 921 538 kèm mã đơn hàng payOS để được hỗ trợ.",
-                },
-            },
-        ],
-    }
-    seo_block = (
-        f'<link rel="canonical" href="{html.escape(page_url)}">\n'
-        f'  <meta property="og:url" content="{html.escape(page_url)}">\n'
-        f'  <meta property="og:image" content="{html.escape(og_image_url)}">\n'
-        f'  <meta name="twitter:image" content="{html.escape(og_image_url)}">\n'
-        f'  <script type="application/ld+json">{json.dumps(ld_product, ensure_ascii=False)}</script>\n'
-        f'  <script type="application/ld+json">{json.dumps(ld_faq, ensure_ascii=False)}</script>'
-    )
-    rendered = raw_html.replace("<!-- SEO_DYNAMIC_TAGS -->", seo_block, 1)
-    return _inject_products_json(rendered, root_dir).encode("utf-8")
+    """Lắp ghép trang chủ Mod Việt Hóa Attack on Titan 3 từ thư mục giao_dien/."""
+    return render_page_bytes(html_path.resolve().parent.parent, "trang_chu", app_base_url, product_price)
 
 
 def render_login_page(html_path: Path, app_base_url: str) -> bytes:
-    """Render the dedicated Đăng nhập / Đăng ký page."""
-    raw_html = html_path.read_text(encoding="utf-8")
-    base_url = app_base_url.rstrip("/")
-    page_url = f"{base_url}/dang-nhap.html"
-    og_image_url = f"{base_url}/og-cover.webp"
-    seo_block = (
-        f'<link rel="canonical" href="{html.escape(page_url)}">\n'
-        f'  <meta property="og:url" content="{html.escape(page_url)}">\n'
-        f'  <meta property="og:image" content="{html.escape(og_image_url)}">\n'
-        f'  <meta name="twitter:image" content="{html.escape(og_image_url)}">'
-    )
-    return raw_html.replace("<!-- SEO_DYNAMIC_TAGS -->", seo_block, 1).encode("utf-8")
+    """Lắp ghép trang Đăng nhập, Giỏ hàng & Lịch sử giao dịch từ thư mục giao_dien/."""
+    return render_page_bytes(html_path.resolve().parent.parent, "dang_nhap", app_base_url)
 
 
 class JiyuApp:
@@ -297,9 +138,9 @@ class JiyuApp:
         self.cfg = cfg
         self.store = OrderStore(cfg.db_path)
         self.payos = PayOSClient(cfg)
-        self.html_path = cfg.base_dir / "HTML" / "Jiyu.html"
-        self.ai_html_path = cfg.base_dir / "HTML" / "tai-khoan-ai.html"
-        self.login_html_path = cfg.base_dir / "HTML" / "dang-nhap.html"
+        self.html_path = cfg.base_dir / "giao_dien" / "trang_chu.html"
+        self.ai_html_path = cfg.base_dir / "giao_dien" / "tai_khoan_ai.html"
+        self.login_html_path = cfg.base_dir / "giao_dien" / "dang_nhap.html"
         self.og_image_path = cfg.base_dir / "IMAGE" / "levi.webp"
 
     def render_index_html(self) -> bytes:

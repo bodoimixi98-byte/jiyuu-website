@@ -1,0 +1,362 @@
+<!-- HEAD -->
+<title>Đăng nhập &amp; Tài khoản Jiyu — Jiyu</title>
+<meta name="description" content="Đăng nhập hoặc tạo tài khoản Jiyu để lưu giỏ hàng, thanh toán nhiều sản phẩm qua payOS và xem lại lịch sử giao dịch cùng liên kết tải Mod.">
+<!-- BODY -->
+<main id="noi-dung" class="wrap" style="padding-top:clamp(28px,3.6vw,52px)">
+  <!-- 1. Giao diện khi CHƯA đăng nhập -->
+  <section class="auth-shell" id="auth-guest-shell">
+    <div class="auth-brand-card">
+      <div class="auth-emblem"><svg><use href="#dove-logo"/></svg></div>
+      <h1>Tài khoản Jiyu</h1>
+      <p class="auth-lead">Đăng nhập một chạm để đồng bộ giỏ hàng giữa Mod Attack on Titan 3 và Tài khoản AI Pro, xem lại mã đơn hàng và tải lại file bất kỳ lúc nào.</p>
+      <ul class="auth-benefits">
+        <li><svg><use href="#check"/></svg><span>Tự động lưu giữ sản phẩm đã thêm vào giỏ hàng trên mọi thiết bị.</span></li>
+        <li><svg><use href="#check"/></svg><span>Theo dõi trạng thái thanh toán payOS và lịch sử giao dịch chi tiết.</span></li>
+        <li><svg><use href="#check"/></svg><span>Nhận lại liên kết tải bản Mod đóng dấu riêng khi cần cài lại máy.</span></li>
+      </ul>
+    </div>
+
+    <div class="auth-form-card" id="auth-guest">
+      <div class="guest-cart-banner" id="guest-cart-banner" hidden></div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab" id="tab-login" role="tab" aria-selected="true">Đăng nhập</button>
+        <button type="button" class="auth-tab" id="tab-register" role="tab" aria-selected="false">Đăng ký</button>
+      </div>
+
+      <!-- Biểu mẫu Đăng nhập -->
+      <form id="login-form">
+        <label for="login-identity">Tên đăng nhập hoặc Email</label>
+        <input class="field-input" id="login-identity" required autocomplete="username" placeholder="ten_dang_nhap hoặc email@gmail.com">
+
+        <label for="login-password">Mật khẩu</label>
+        <div class="pw-wrap">
+          <input class="field-input" id="login-password" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu">
+          <button type="button" class="pw-toggle" data-target="login-password">Hiện</button>
+        </div>
+
+        <div class="auth-row">
+          <label class="remember"><input type="checkbox" id="login-remember" checked>Ghi nhớ đăng nhập</label>
+          <button type="button" class="forgot-btn" id="forgot-toggle">Quên mật khẩu?</button>
+        </div>
+
+        <div class="forgot-box" id="forgot-box" hidden>
+          Vui lòng nhắn tin cho Jiyu qua <a href="https://www.facebook.com/anhmio988/directory_contact_info" target="_blank" rel="noopener noreferrer">Facebook</a> hoặc <a href="https://zalo.me/0777921538" target="_blank" rel="noopener noreferrer">Zalo</a> kèm email đăng ký để được cấp lại mật khẩu nhanh chóng.
+        </div>
+
+        <button type="submit" class="btn primary full" id="login-submit">Đăng nhập ngay</button>
+        <p class="auth-status" id="login-status" role="status"></p>
+
+        <div class="auth-divider"><span>hoặc</span></div>
+        <button type="button" class="google-btn" id="google-login-btn">
+          <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24Z"/><path fill="#FBBC05" d="M5.3 14.2c-.2-.7-.4-1.5-.4-2.2s.2-1.5.4-2.2V6.7H1.3C.5 8.3 0 10.1 0 12s.5 3.7 1.3 5.3l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.7l4 3.1c.9-2.9 3.6-5 6.7-5Z"/></svg>
+          Tiếp tục với Google
+        </button>
+      </form>
+
+      <!-- Biểu mẫu Đăng ký -->
+      <form id="register-form" hidden>
+        <label for="reg-username">Tên đăng nhập (3–24 ký tự)</label>
+        <input class="field-input" id="reg-username" required autocomplete="username" placeholder="vd: nguyenvana">
+
+        <label for="reg-email">Email nhận đơn hàng</label>
+        <input class="field-input" id="reg-email" type="email" required autocomplete="email" placeholder="ten@gmail.com">
+
+        <label for="reg-password">Mật khẩu (tối thiểu 6 ký tự)</label>
+        <div class="pw-wrap">
+          <input class="field-input" id="reg-password" type="password" required minlength="6" autocomplete="new-password" placeholder="Tạo mật khẩu mới">
+          <button type="button" class="pw-toggle" data-target="reg-password">Hiện</button>
+        </div>
+
+        <button type="submit" class="btn primary full" id="reg-submit">Tạo tài khoản &amp; Đăng nhập</button>
+        <p class="auth-status" id="register-status" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. Giao diện khi ĐÃ đăng nhập (Giỏ hàng & Lịch sử giao dịch) -->
+  <section class="account-shell" id="auth-signed-in" hidden>
+    <div class="account-header">
+      <div class="signed-meta">
+        <strong id="signed-username">Tài khoản Jiyu</strong>
+        <span id="signed-email"></span>
+      </div>
+      <div class="signed-actions">
+        <a href="/tai-khoan-ai.html" class="btn secondary">Xem Tài khoản AI Pro</a>
+        <button type="button" class="btn secondary" id="logout-btn">Đăng xuất</button>
+      </div>
+    </div>
+
+    <div class="account-tabs" role="tablist">
+      <button type="button" class="account-tab" id="acc-tab-cart" role="tab" aria-selected="true">
+        Giỏ hàng <span class="tab-badge" id="tab-cart-count">0</span>
+      </button>
+      <button type="button" class="account-tab" id="acc-tab-orders" role="tab" aria-selected="false">
+        Lịch sử giao dịch <span class="tab-badge" id="tab-orders-count">0</span>
+      </button>
+    </div>
+
+    <!-- Tab Giỏ hàng đã lưu -->
+    <div class="account-panel" id="panel-cart">
+      <div class="panel-head">
+        <h2>Giỏ hàng đã lưu</h2>
+        <button type="button" class="cart-remove" id="clear-cart-btn">Xóa toàn bộ</button>
+      </div>
+      <div class="cart-list" id="cart-items-container"></div>
+
+      <form class="cart-checkout-box" id="cart-checkout-form" hidden>
+        <div class="cart-contact-grid">
+          <div><label for="cart-email">Email nhận đơn hàng *</label><input id="cart-email" type="email" required placeholder="ten@gmail.com"></div>
+          <div><label for="cart-phone">SĐT / Zalo (tuỳ chọn)</label><input id="cart-phone" type="tel" placeholder="09xx xxx xxx"></div>
+        </div>
+        <div><label for="cart-note">Ghi chú cho Jiyu</label><input id="cart-note" type="text" placeholder="Ví dụ: nâng cấp tài khoản vào email này..."></div>
+        <div class="cart-total-row"><span>Tổng thanh toán payOS</span><strong id="cart-total-amount">0₫</strong></div>
+        <button type="submit" class="btn primary full" id="cart-pay-btn">Thanh toán toàn bộ giỏ hàng qua payOS</button>
+        <p class="auth-status" id="cart-status" role="status"></p>
+      </form>
+    </div>
+
+    <!-- Tab Lịch sử giao dịch -->
+    <div class="account-panel" id="panel-orders" hidden>
+      <div class="panel-head">
+        <h2>Lịch sử giao dịch</h2>
+        <button type="button" class="cart-remove" id="refresh-orders-btn">Làm mới</button>
+      </div>
+      <div class="order-list" id="orders-list-container"></div>
+    </div>
+  </section>
+</main>
+<!-- JS -->
+let cartItems = [];
+
+// --- 1. Đóng/mở tab Đăng nhập <-> Đăng ký & xem mật khẩu ---
+function switchAuthTab(mode) {
+  const isReg = mode === 'register';
+  $('#tab-login').setAttribute('aria-selected', String(!isReg));
+  $('#tab-register').setAttribute('aria-selected', String(isReg));
+  $('#login-form').hidden = isReg;
+  $('#register-form').hidden = !isReg;
+}
+$('#tab-login').onclick = () => switchAuthTab('login');
+$('#tab-register').onclick = () => switchAuthTab('register');
+$('#forgot-toggle').onclick = () => { $('#forgot-box').hidden = !$('#forgot-box').hidden; };
+$('#google-login-btn').onclick = () => {
+  const st = $('#login-status');
+  st.classList.remove('is-err');
+  st.textContent = 'Đăng nhập Google đang được tích hợp. Vui lòng dùng tài khoản hoặc đăng ký mới chỉ mất 5 giây.';
+};
+$$('.pw-toggle').forEach(btn => {
+  btn.onclick = () => {
+    const input = document.getElementById(btn.dataset.target);
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'Ẩn' : 'Hiện';
+  };
+});
+
+// Hiển thị banner nhắc gộp giỏ hàng tạm khi khách chưa đăng nhập
+const guestItems = readGuestCart();
+if (guestItems.length) {
+  const totalQ = guestItems.reduce((s, x) => s + Number(x.quantity || 1), 0);
+  const banner = $('#guest-cart-banner');
+  banner.hidden = false;
+  banner.textContent = `Bạn đang có ${totalQ} sản phẩm trong giỏ tạm. Đăng nhập hoặc đăng ký để lưu vĩnh viễn và thanh toán payOS.`;
+}
+
+// --- 2. Xử lý Đăng nhập & Đăng ký qua API ---
+async function submitAuth(url, payload, statusEl, submitBtn) {
+  submitBtn.disabled = true;
+  statusEl.classList.remove('is-err');
+  statusEl.textContent = 'Đang xử lý…';
+  try {
+    const res = await fetch(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Thao tác thất bại.');
+    statusEl.textContent = 'Thành công! Đang tải tài khoản…';
+    await syncAuthAndCart(renderSignedState);
+  } catch (err) {
+    statusEl.classList.add('is-err');
+    statusEl.textContent = err.message || 'Không kết nối được máy chủ.';
+  } finally {
+    submitBtn.disabled = false;
+  }
+}
+
+$('#login-form').onsubmit = (e) => {
+  e.preventDefault();
+  submitAuth('/api/auth/login', {
+    identity: $('#login-identity').value.trim(),
+    password: $('#login-password').value,
+    remember: $('#login-remember').checked
+  }, $('#login-status'), $('#login-submit'));
+};
+
+$('#register-form').onsubmit = (e) => {
+  e.preventDefault();
+  submitAuth('/api/auth/register', {
+    username: $('#reg-username').value.trim(),
+    email: $('#reg-email').value.trim(),
+    password: $('#reg-password').value,
+    remember: true
+  }, $('#register-status'), $('#reg-submit'));
+};
+
+$('#logout-btn').onclick = async () => {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  currentUser = null;
+  renderSignedState(null);
+};
+
+// --- 3. Quản lý Giỏ hàng & Lịch sử đơn hàng khi đã đăng nhập ---
+function switchAccountTab(tab) {
+  const isOrders = tab === 'orders';
+  $('#acc-tab-cart').setAttribute('aria-selected', String(!isOrders));
+  $('#acc-tab-orders').setAttribute('aria-selected', String(isOrders));
+  $('#panel-cart').hidden = isOrders;
+  $('#panel-orders').hidden = !isOrders;
+}
+$('#acc-tab-cart').onclick = () => switchAccountTab('cart');
+$('#acc-tab-orders').onclick = () => switchAccountTab('orders');
+
+async function mutateCart(payload) {
+  const res = await fetch('/api/account/cart/update', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+  });
+  if (res.ok) renderCart(await res.json());
+}
+
+function renderCart(data) {
+  cartItems = Array.isArray(data.items) ? data.items : [];
+  const totalQty = Number(data.totalQuantity || 0);
+  updateCartBadge(totalQty);
+  $('#tab-cart-count').textContent = String(totalQty);
+
+  const box = $('#cart-items-container');
+  const checkoutBox = $('#cart-checkout-form');
+  if (!cartItems.length) {
+    checkoutBox.hidden = true;
+    box.innerHTML = `
+      <div class="empty-box">
+        <p>Giỏ hàng của bạn đang trống.</p>
+        <div class="empty-actions">
+          <a href="/#mua-mod" class="btn primary small">Xem Mod AOT 3</a>
+          <a href="/tai-khoan-ai.html" class="btn secondary small">Xem Tài khoản AI Pro</a>
+        </div>
+      </div>`;
+    return;
+  }
+
+  checkoutBox.hidden = false;
+  $('#cart-total-amount').textContent = formatVnd(data.totalAmount || 0);
+  box.innerHTML = cartItems.map(it => `
+    <div class="cart-item">
+      <div class="cart-item-info">
+        <strong>${it.title}</strong>
+        <small>${formatVnd(it.unitPrice)} / sản phẩm</small>
+      </div>
+      <div class="cart-qty">
+        <button type="button" data-dec="${it.productId}" aria-label="Giảm">−</button>
+        <span>${it.quantity}</span>
+        <button type="button" data-inc="${it.productId}" aria-label="Tăng">+</button>
+      </div>
+      <div class="cart-item-sub">${formatVnd(it.subtotal)}</div>
+      <button type="button" class="cart-remove" data-del="${it.productId}">Xóa</button>
+    </div>
+  `).join('');
+
+  box.querySelectorAll('[data-dec]').forEach(b => {
+    const it = cartItems.find(x => x.productId === b.dataset.dec);
+    b.onclick = () => mutateCart({ action: 'set', productId: b.dataset.dec, quantity: Number(it.quantity) - 1 });
+  });
+  box.querySelectorAll('[data-inc]').forEach(b => {
+    const it = cartItems.find(x => x.productId === b.dataset.inc);
+    b.onclick = () => mutateCart({ action: 'set', productId: b.dataset.inc, quantity: Number(it.quantity) + 1 });
+  });
+  box.querySelectorAll('[data-del]').forEach(b => {
+    b.onclick = () => mutateCart({ action: 'remove', productId: b.dataset.del });
+  });
+}
+
+$('#clear-cart-btn').onclick = () => mutateCart({ action: 'clear' });
+
+$('#cart-checkout-form').onsubmit = async (e) => {
+  e.preventDefault();
+  if (!cartItems.length) return;
+  await submitPayosCheckout({
+    items: cartItems.map(it => ({ productId: it.productId, quantity: it.quantity })),
+    email: $('#cart-email').value.trim(),
+    phone: $('#cart-phone').value.trim(),
+    note: $('#cart-note').value.trim()
+  }, $('#cart-status'), $('#cart-pay-btn'));
+};
+
+async function loadOrders() {
+  const res = await fetch('/api/account/orders', { cache: 'no-store' });
+  if (!res.ok) return;
+  const data = await res.json();
+  const orders = Array.isArray(data.orders) ? data.orders : [];
+  $('#tab-orders-count').textContent = String(orders.length);
+
+  const box = $('#orders-list-container');
+  if (!orders.length) {
+    box.innerHTML = '<div class="empty-box"><p>Bạn chưa có giao dịch nào tại Jiyu.</p></div>';
+    return;
+  }
+
+  const labelMap = { PAID: 'Đã thanh toán', PENDING: 'Chờ thanh toán', CANCELLED: 'Đã hủy' };
+  const clsMap = { PAID: 'status-paid', PENDING: 'status-pending', CANCELLED: 'status-cancelled' };
+
+  box.innerHTML = orders.map(o => {
+    const itemsHtml = (o.items || []).map(it => `<li>• ${it.title} × ${it.quantity} — ${formatVnd(it.subtotal)}</li>`).join('');
+    const safeCheckout = o.status === 'PENDING' && o.checkoutUrl ? isValidPayosUrl(o.checkoutUrl) : '';
+    const dlBtn = (o.status === 'PAID' && o.downloadTicket)
+      ? `<button type="button" class="btn primary small" data-ticket="${o.downloadTicket}">Tải Mod (.zip)</button>`
+      : (safeCheckout ? `<a href="${safeCheckout}" class="btn secondary small">Thanh toán tiếp payOS</a>` : '');
+    return `
+      <article class="order-card">
+        <div class="order-top">
+          <div><strong>Đơn #${o.orderCode}</strong><span class="order-date">${formatDate(o.createdAt)}</span></div>
+          <span class="status-pill ${clsMap[o.status] || 'status-cancelled'}">${labelMap[o.status] || o.status}</span>
+        </div>
+        <ul class="order-items">${itemsHtml}</ul>
+        <div class="order-foot">
+          <div><span class="order-amount">${formatVnd(o.amount)}</span>${o.watermarkId ? ` <span class="order-wm">· Mã: ${o.watermarkId}</span>` : ''}</div>
+          <div class="order-actions">${dlBtn}</div>
+        </div>
+      </article>`;
+  }).join('');
+
+  box.querySelectorAll('[data-ticket]').forEach(btn => {
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket: btn.dataset.ticket }) });
+        if (!r.ok) throw new Error();
+        const url = URL.createObjectURL(await r.blob());
+        const a = document.createElement('a'); a.href = url; a.download = 'AOT3-VietHoa-Jiyuu.zip';
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      } finally { btn.disabled = false; }
+    };
+  });
+}
+
+$('#refresh-orders-btn').onclick = loadOrders;
+
+async function renderSignedState(user) {
+  const signedIn = Boolean(user);
+  $('#auth-guest-shell').hidden = signedIn;
+  $('#auth-signed-in').hidden = !signedIn;
+  if (!signedIn) { syncGuestCartBadge(); return; }
+
+  $('#signed-username').textContent = user.username;
+  $('#signed-email').textContent = user.email;
+  if (!$('#cart-email').value) $('#cart-email').value = user.email;
+
+  const [cRes] = await Promise.all([fetch('/api/account/cart', { cache: 'no-store' }), loadOrders()]);
+  if (cRes.ok) renderCart(await cRes.json());
+  if (location.hash === '#lich-su') switchAccountTab('orders');
+}
+
+syncAuthAndCart(renderSignedState);

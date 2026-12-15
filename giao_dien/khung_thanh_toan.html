@@ -1,0 +1,91 @@
+<!-- KHỐI GIAO DIỆN THANH TOÁN PAYOS DÙNG CHUNG (TRANG CHỦ & TÀI KHOẢN AI) -->
+<section class="checkout-view wrap" id="checkout-view" hidden>
+  <!-- Thanh tiến trình 3 bước -->
+  <div class="co-steps" id="co-steps" aria-label="Tiến trình thanh toán">
+    <span class="co-step is-done"><span class="co-step-num">1</span>Chọn sản phẩm</span>
+    <span class="co-step-sep" aria-hidden="true"></span>
+    <span class="co-step is-active" id="co-step-2"><span class="co-step-num">2</span>Thanh toán &amp; nhận hàng</span>
+    <span class="co-step-sep" aria-hidden="true"></span>
+    <span class="co-step" id="co-step-3"><span class="co-step-num">3</span>Hoàn tất trên payOS</span>
+  </div>
+
+  <!-- Thanh tiêu đề & nút quay lại -->
+  <div class="co-top">
+    <button type="button" class="co-back" id="co-back">
+      <svg><use href="#left"/></svg><span id="co-back-text">Quay lại sản phẩm</span>
+    </button>
+    <h1 style="margin:0;font-size:clamp(1.35rem,2vw,1.8rem)" id="co-title">Thanh toán đơn hàng</h1>
+  </div>
+
+  <div class="co-grid">
+    <!-- CỘT TRÁI: Thông tin nhận hàng & chọn phương thức thanh toán -->
+    <form class="co-card" id="co-form">
+      <h2 style="font-size:1.18rem;margin-bottom:6px">Thông tin nhận hàng</h2>
+      <p class="co-hint">Email dùng để lưu lịch sử đơn và gửi liên kết tải / thông tin kích hoạt.</p>
+
+      <label for="co-email">Email nhận hàng *</label>
+      <input id="co-email" type="email" required autocomplete="email" placeholder="ten@gmail.com">
+
+      <label for="co-phone">Số điện thoại / Zalo (tuỳ chọn)</label>
+      <input id="co-phone" type="tel" autocomplete="tel" placeholder="09xx xxx xxx">
+
+      <label for="co-note">Ghi chú cho Jiyu (tuỳ chọn)</label>
+      <textarea id="co-note" rows="2" placeholder="Ví dụ: cần hướng dẫn cài đặt hoặc nâng cấp vào email khác..."></textarea>
+
+      <!-- Chọn phương thức thanh toán -->
+      <div class="co-methods" role="radiogroup" aria-label="Phương thức thanh toán">
+        <label class="co-method is-selected" id="co-method-payos">
+          <span class="co-method-head">
+            <input type="radio" name="co_method" value="payos" checked>
+            <span>Chuyển khoản 24/7 — payOS</span>
+            <span class="co-badge">VietQR</span>
+          </span>
+          <p class="co-method-desc">Mở trang thanh toán riêng của payOS với mã VietQR, xác nhận tự động trong vài giây.</p>
+          <p class="co-offline-note" id="co-payos-offline" hidden>Máy chủ thanh toán đang tạm nghỉ. Vui lòng chọn Đặt mua trực tiếp bên dưới.</p>
+        </label>
+
+        <label class="co-method" id="co-method-direct">
+          <span class="co-method-head">
+            <input type="radio" name="co_method" value="direct">
+            <span>Đặt mua trực tiếp qua Facebook / Zalo</span>
+          </span>
+          <p class="co-method-desc">Sao chép sẵn thông tin đơn hàng để gửi Jiyu hỗ trợ và xác nhận thủ công.</p>
+        </label>
+      </div>
+
+      <!-- Khung sao chép tin nhắn khi chọn mua trực tiếp -->
+      <div class="co-direct-box" id="co-direct-box" hidden>
+        <textarea id="co-copy-msg" readonly rows="4"></textarea>
+        <button type="button" class="btn secondary full" id="co-copy-btn">
+          <svg><use href="#copy"/></svg>Sao chép nội dung đặt mua
+        </button>
+        <p class="fine" id="co-copy-status"></p>
+        <div class="channels">
+          <a href="https://www.facebook.com/anhmio988/directory_contact_info" target="_blank" rel="noopener noreferrer"><svg><use href="#facebook-symbol"/></svg><span>Facebook<small>Nhắn tin cho Jiyu</small></span></a>
+          <a href="https://zalo.me/0777921538" target="_blank" rel="noopener noreferrer"><svg><use href="#zalo-symbol"/></svg><span>Zalo<small>0777 921 538</small></span></a>
+        </div>
+      </div>
+
+      <button type="submit" class="btn primary full" id="co-submit">Đặt hàng &amp; Thanh toán qua payOS</button>
+      <p class="auth-status" id="co-status" role="status"></p>
+
+      <div class="co-trust">
+        <div><svg><use href="#mail"/></svg><span>Nhận hàng nhanh qua email</span></div>
+        <div><svg><use href="#lock"/></svg><span>Hỗ trợ &amp; bảo hành bởi Jiyu</span></div>
+      </div>
+      <p class="co-policy">Bằng việc đặt hàng, bạn đồng ý sử dụng sản phẩm đúng phạm vi cá nhân.</p>
+    </form>
+
+    <!-- CỘT PHẢI: Tóm tắt sản phẩm & tổng tiền -->
+    <aside class="co-card">
+      <div class="co-head">
+        <h2 style="font-size:1.15rem">Chi tiết đơn hàng</h2>
+        <button type="button" class="co-change" id="co-change">Đổi sản phẩm</button>
+      </div>
+      <div class="co-table-head"><span>SẢN PHẨM</span><span>TẠM TÍNH</span></div>
+      <div id="co-table-items"></div>
+      <div class="co-row"><span>Tạm tính</span><span id="co-subtotal">0₫</span></div>
+      <div class="co-row co-total"><span>Tổng cộng</span><strong id="co-total">0₫</strong></div>
+    </aside>
+  </div>
+</section>

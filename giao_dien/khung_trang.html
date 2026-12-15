@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080f12">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  {{HEAD_META}}
+  <!-- SEO_DYNAMIC_TAGS -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDYgMTA2Ij4KICA8cmVjdCB3aWR0aD0iMTA2IiBoZWlnaHQ9IjEwNiIgcng9IjI0IiBmaWxsPSIjMGIzNjM3Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMiwxMSkiPgogICAgPHBhdGggZmlsbD0iI2MzZTllNSIgZD0iTTQyIDQ5QzQ5IDM4IDQ2IDE2IDYxIDJMNjAgMTUgNjcgNiA2NSAyMSA3MiAxMyA2OSAyOSA3NCAyM0M3NCAzOSA2NSA0OCA1NyA1NFoiLz4KICAgIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0zOSA1MUMyNiA0NyAxNCA0MiAxMCAzNEwyNSAzN0MxNyAzMyA3IDI4IDUgMjFMMjEgMjdDMTMgMjIgNCAxNSAzIDlMMjMgMTlDMTggMTQgMTIgNiAxMyAyIDI3IDE0IDQyIDE1IDUxIDI3IDU2IDMzIDU2IDQxIDY2IDQxIDcxIDQxIDcyIDMyIDgxIDMyIDg2IDMyIDkwIDM1IDkxIDM5TDk5IDQzIDg5IDQ1QzgxIDQ5IDgyIDU3IDY1IDY0IDU3IDY4IDQ0IDY3IDM2IDcwTDI3IDgyIDIyIDgwIDI0IDc0IDE1IDc4IDEwIDc0IDE4IDY4IDYgNjkgMiA2MiAyOCA1N1oiLz4KICAgIDxwYXRoIGZpbGw9IiNhOWRiZDciIGQ9Ik0zMCA2MEM0NiA2MCA2MiA1OCA3NSA1MCA3MCA1OCA2MCA2MiA0NyA2M0wzNSA2NSAyNCA3M1oiLz4KICAgIDxwYXRoIGZpbGw9IiNjM2U5ZTUiIGQ9Ik0xNyAyM0MyOSAyOSA0MiAzNCA0OCA0NCA0MCAzNyAyNyAzMyAxNyAyM1oiLz4KICAgIDxjaXJjbGUgY3g9IjgyLjgiIGN5PSIzOC43IiByPSIyLjA1IiBmaWxsPSIjMDgyYjMyIi8+CiAgPC9nPgo8L3N2Zz4=">
+  <style id="theme">
+{{STYLES}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#noi-dung">Đến nội dung</a>
+  <!-- THANH ĐIỀU HƯỚNG ĐẦU TRANG DÙNG CHUNG -->
+  <header class="mast">
+    <div class="wrap topbar">
+      <a class="brand" href="/" aria-label="Jiyu – Trang chủ"><svg aria-hidden="true"><use href="#dove-logo"/></svg>Jiyu</a>
+      <nav id="nav" aria-label="Điều hướng chính">
+        {{NAV_LINKS}}
+        <a href="/dang-nhap.html#gio-hang" id="nav-cart-link">Giỏ hàng</a>
+        <a href="/dang-nhap.html" id="nav-auth-link"{{AUTH_CURRENT}}>Đăng nhập</a>
+      </nav>
+      <a href="{{CTA_HREF}}" class="btn primary small"><svg><use href="#bag"/></svg>{{CTA_LABEL}}</a>
+      <button class="menu-button" aria-label="Mở danh mục" aria-expanded="false" aria-controls="nav"><svg><use href="#menu"/></svg></button>
+    </div>
+  </header>
+
+  {{PAGE_BODY}}
+
+  <!-- CHÂN TRANG DÙNG CHUNG -->
+  <footer><div class="wrap">
+    <a class="brand" href="/"><svg aria-hidden="true"><use href="#dove-logo"/></svg>Jiyu</a>
+    <p>Copyright © Jiyuu. All Rights Reserved. Powered by [Jiyuu]</p>
+    <a href="{{FOOTER_TOP}}">Về đầu trang</a>
+  </div></footer>
+
+  <!-- BỘ ICON SVG DÙNG CHUNG -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="dove-logo" viewBox="0 0 100 86"><g id="dove">
+      <path fill="#c3e9e5" d="M42 49C49 38 46 16 61 2L60 15 67 6 65 21 72 13 69 29 74 23C74 39 65 48 57 54Z"/>
+      <path fill="#fff" d="M39 51C26 47 14 42 10 34L25 37C17 33 7 28 5 21L21 27C13 22 4 15 3 9L23 19C18 14 12 6 13 2 27 14 42 15 51 27 56 33 56 41 66 41 71 41 72 32 81 32 86 32 90 35 91 39L99 43 89 45C81 49 82 57 65 64 57 68 44 67 36 70L27 82 22 80 24 74 15 78 10 74 18 68 6 69 2 62 28 57Z"/>
+      <path fill="#a9dbd7" d="M30 60C46 60 62 58 75 50 70 58 60 62 47 63L35 65 24 73Z"/>
+      <path fill="#c3e9e5" d="M17 23C29 29 42 34 48 44 40 37 27 33 17 23Z"/>
+      <circle cx="82.8" cy="38.7" r="2.05" fill="#082b32"/>
+    </g></symbol>
+    <symbol id="bag" viewBox="0 0 24 24"><path d="M5.8 6.7h12.4c1 0 1.5.6 1.6 1.5l1 11.1c.1 1-.7 1.7-1.6 1.7H4.8c-.9 0-1.7-.7-1.6-1.7l1-11.1c.1-.9.6-1.5 1.6-1.5Z"/><path d="M8.2 9V6a3.8 3.8 0 1 1 7.6 0v3"/></symbol>
+    <symbol id="screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13.5" rx="2"/><path d="M8 21h8m-4-3.5V21"/></symbol>
+    <symbol id="game" viewBox="0 0 24 24"><path d="M8 5.5h8c3 0 4 2 4.8 5l1.3 6a2.8 2.8 0 0 1-4.8 2.4l-2.6-3H9.3l-2.6 3A2.8 2.8 0 0 1 2 16.5l1.2-6c.7-3 1.8-5 4.8-5Z"/><path d="M8 9v4m-2-2h4m5.1 1h.05m2.1-2h.05" stroke-width="2"/></symbol>
+    <symbol id="language" viewBox="0 0 24 24"><path d="M3 5h12m-6-3v3m-4 4 6.5 6.5M12.5 5C11 11 7.5 14.5 3 17m9 4 5-12 5 12m-8-4h6"/></symbol>
+    <symbol id="images" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.4" cy="8.5" r="1.6"/><path d="m21 15-4.7-4.6a1.5 1.5 0 0 0-2.2 0L4.4 20"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4a1 1 0 0 1 1-1h5m6 0h5a1 1 0 0 1 1 1v5m0 6v5a1 1 0 0 1-1 1h-5m-6 0H4a1 1 0 0 1-1-1v-5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4.5 16A2 2 0 0 1 3 14V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 1.5"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11.5" rx="2"/><path d="M8 10V6a4 4 0 1 1 8 0v4m-4 5v2"/></symbol>
+    <symbol id="facebook-symbol" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#1877f2"/><path fill="#fff" d="M18.3 31.8V19.5h4.2l.7-4.9h-4.9v-3c0-1.4.6-2.6 2.7-2.6h2.4V4.8a25 25 0 0 0-3.9-.3c-4 0-6.5 2.4-6.5 6.7v3.4H8.7v4.9H13v12.2a16 16 0 0 0 5.3.1"/></symbol>
+    <symbol id="zalo-symbol" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#1687ff"/><path d="M14 2h6q10 0 10 9v5c0 6-5 10-13 10l-5-1-6 2 1.5-4C0 16 3 2 14 2Z" fill="white"/><text x="16.6" y="18.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="10.6" font-weight="700" letter-spacing="-.4" fill="#0868f2">Zalo</text></symbol>
+  </svg>
+
+  {{EXTRA_DATA}}
+  <script>
+{{COMMON_JS}}
+{{PAGE_JS}}
+  </script>
+</body>
+</html>

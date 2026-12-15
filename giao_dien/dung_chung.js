@@ -1,0 +1,162 @@
+/* ==========================================================================
+   JIYU · JAVASCRIPT DÙNG CHUNG CHO TOÀN BỘ 3 TRANG
+   Gồm: chọn phần tử, menu điện thoại, giỏ hàng tạm, đồng bộ tài khoản, payOS.
+   ========================================================================== */
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const nav = $('#nav');
+const menu = $('.menu-button');
+
+// Kiểm tra trang đang chạy trên máy chủ (HTTPS hoặc localhost) để gọi được API
+const isLocalServer = location.protocol === 'http:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+const canReachServer = location.protocol === 'https:' || isLocalServer;
+const GUEST_CART_KEY = 'jiyu_guest_cart';
+let currentUser = null;
+
+// --- 1. Đóng/mở menu trên điện thoại ---
+function setMenu(open) {
+  if (!nav || !menu) return;
+  nav.classList.toggle('open', open);
+  menu.setAttribute('aria-expanded', String(open));
+  menu.setAttribute('aria-label', open ? 'Đóng danh mục' : 'Mở danh mục');
+  menu.querySelector('use').setAttribute('href', open ? '#close' : '#menu');
+}
+if (menu) menu.onclick = () => setMenu(!nav.classList.contains('open'));
+document.addEventListener('click', e => { if (menu && !menu.contains(e.target)) setMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav && nav.classList.contains('open')) { setMenu(false); menu.focus(); } });
+
+// --- 2. Định dạng tiền tệ, ngày giờ & kiểm tra link payOS an toàn ---
+function formatVnd(amount) { return Number(amount || 0).toLocaleString('vi-VN') + '₫'; }
+function formatDate(ts) { return ts ? new Date(Number(ts) * 1000).toLocaleString('vi-VN') : '—'; }
+
+function isValidPayosUrl(rawUrl) {
+  const url = new URL(rawUrl, location.origin);
+  const isPayOS = url.protocol === 'https:' && /(^|\.)payos\.vn$/.test(url.hostname);
+  const isLocalMock = isLocalServer && url.origin === location.origin && url.pathname.startsWith('/mock-payos');
+  return (isPayOS || isLocalMock) ? url.href : '';
+}
+
+async function copyOrderMessage(textarea, statusEl) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(textarea.value); ok = true; }
+  catch {
+    textarea.focus(); textarea.select();
+    try { ok = document.execCommand('copy'); } catch {}
+  }
+  statusEl.textContent = ok ? 'Đã sao chép. Chọn Facebook hoặc Zalo để gửi lời nhắn.' : 'Chọn và sao chép nội dung trong khung trên.';
+}
+
+// --- 3. Giỏ hàng tạm (localStorage) & cập nhật số trên thanh menu ---
+function readGuestCart() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GUEST_CART_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter(it => it && it.productId && Number(it.quantity) > 0) : [];
+  } catch { return []; }
+}
+
+function updateCartBadge(count) {
+  const el = $('#nav-cart-link');
+  if (el) el.textContent = count > 0 ? `Giỏ hàng (${count})` : 'Giỏ hàng';
+}
+
+function syncGuestCartBadge() {
+  updateCartBadge(readGuestCart().reduce((s, it) => s + Number(it.quantity || 1), 0));
+}
+
+// Thêm sản phẩm vào giỏ (lưu lên tài khoản nếu đã đăng nhập, hoặc lưu tạm nếu chưa đăng nhập)
+async function addProductToCart(productId, title, feedbackEl) {
+  const showLink = (msg, linkText) => {
+    if (!feedbackEl) return;
+    feedbackEl.hidden = false;
+    const a = document.createElement('a');
+    a.href = '/dang-nhap.html#gio-hang';
+    a.style.cssText = 'color:var(--hover);font-weight:700;text-decoration:underline';
+    a.textContent = linkText;
+    feedbackEl.replaceChildren(document.createTextNode(msg + ' '), a);
+  };
+
+  if (currentUser && canReachServer) {
+    try {
+      const res = await fetch('/api/account/cart/update', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'add', productId, quantity: 1 })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        updateCartBadge(Number(data.totalQuantity || 0));
+        showLink(`Đã lưu "${title}" vào giỏ hàng tài khoản.`, 'Xem giỏ hàng →');
+        return;
+      }
+    } catch {}
+  }
+
+  const items = readGuestCart();
+  const hit = items.find(it => it.productId === productId);
+  if (hit) { if (productId !== 'aot3-mod') hit.quantity = Math.min(20, Number(hit.quantity || 1) + 1); }
+  else items.push({ productId, quantity: 1 });
+  try { localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items)); } catch {}
+  syncGuestCartBadge();
+  showLink(`Đã thêm "${title}" vào giỏ tạm.`, 'Đăng nhập để lưu & thanh toán →');
+}
+
+// --- 4. Đồng bộ trạng thái đăng nhập & tự gộp giỏ hàng tạm vào tài khoản ---
+async function syncAuthAndCart(onReady) {
+  syncGuestCartBadge();
+  const navAuth = $('#nav-auth-link');
+  if (!canReachServer) { if (onReady) onReady(null); return; }
+  try {
+    const res = await fetch('/api/auth/me', { cache: 'no-store', headers: { Accept: 'application/json' } });
+    if (!res.ok) { if (onReady) onReady(null); return; }
+    const data = await res.json();
+    currentUser = (data.authenticated && data.user) ? data.user : null;
+    if (navAuth) {
+      navAuth.textContent = currentUser ? currentUser.username : 'Đăng nhập';
+      navAuth.title = currentUser ? ('Tài khoản: ' + currentUser.email) : '';
+    }
+    if (currentUser) {
+      const coEmail = $('#co-email');
+      if (coEmail && !coEmail.value && currentUser.email) coEmail.value = currentUser.email;
+      const guestItems = readGuestCart();
+      if (guestItems.length) {
+        const mRes = await fetch('/api/account/cart/update', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'merge', items: guestItems })
+        });
+        if (mRes.ok) {
+          try { localStorage.removeItem(GUEST_CART_KEY); } catch {}
+          updateCartBadge(Number((await mRes.json()).totalQuantity || 0));
+        }
+      } else {
+        const cRes = await fetch('/api/account/cart', { cache: 'no-store' });
+        if (cRes.ok) updateCartBadge(Number((await cRes.json()).totalQuantity || 0));
+      }
+    }
+    if (onReady) onReady(currentUser);
+  } catch { if (onReady) onReady(null); }
+}
+
+// --- 5. Gửi yêu cầu tạo đơn thanh toán payOS và chuyển hướng sang trang QR ---
+async function submitPayosCheckout(payload, statusEl, buttonEl, onOffline) {
+  if (buttonEl) buttonEl.disabled = true;
+  if (statusEl) { statusEl.classList.remove('is-err'); statusEl.textContent = 'Đang tạo đơn hàng payOS…'; }
+  try {
+    const res = await fetch('/api/checkout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    if (res.status === 503 && onOffline) { await onOffline(); return; }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Không thể tạo đơn hàng. Hãy liên hệ Jiyu để được hỗ trợ.');
+    const safeUrl = isValidPayosUrl(data.checkoutUrl);
+    if (!safeUrl) throw new Error('Liên kết thanh toán không hợp lệ.');
+    location.assign(safeUrl);
+  } catch (err) {
+    if (statusEl) {
+      statusEl.classList.add('is-err');
+      statusEl.textContent = (err instanceof SyntaxError || err instanceof TypeError)
+        ? 'Chưa kết nối được với cửa hàng. Hãy thử lại sau.' : err.message;
+    }
+  } finally {
+    if (buttonEl) buttonEl.disabled = false;
+  }
+}

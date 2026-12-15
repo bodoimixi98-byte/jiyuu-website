@@ -1,0 +1,144 @@
+<!-- HEAD -->
+<title>Tài khoản AI Pro bản quyền giá tốt — Jiyu</title>
+<meta name="description" content="Mua Tài khoản AI Pro chính chủ (ChatGPT Business, Cursor, Claude, Gemini...) giá tốt tại Jiyu. Thanh toán VietQR payOS tự động 24/7, bảo hành trọn thời gian sử dụng.">
+<!-- BODY -->
+<main id="noi-dung">
+  <section class="catalog wrap" id="catalog-view">
+    <div class="catalog-head">
+      <h1>Tài khoản AI Pro</h1>
+      <p class="catalog-sub">Nâng cấp bản quyền chính chủ · Thanh toán VietQR payOS 24/7 · Bảo hành trọn gói.</p>
+    </div>
+    <p class="catalog-feedback" id="catalog-feedback" hidden></p>
+    <div class="catalog-grid" id="ai-catalog-grid"></div>
+  </section>
+
+  {{CHECKOUT_VIEW}}
+</main>
+<!-- JS -->
+// Đọc danh sách gói AI Pro được nhúng từ products.json
+const PRODUCTS = (() => {
+  try { return JSON.parse($('#products-data').textContent || '[]'); }
+  catch { return []; }
+})();
+
+const catalogView = $('#catalog-view');
+const coView = $('#checkout-view');
+const grid = $('#ai-catalog-grid');
+const feedbackEl = $('#catalog-feedback');
+let selectedProduct = null;
+
+// --- 1. Hiển thị danh sách thẻ gói Tài khoản AI Pro ---
+function renderCatalog() {
+  if (!grid) return;
+  if (!PRODUCTS.length) {
+    grid.innerHTML = '<div class="empty-box" style="grid-column:1/-1"><p>Chưa có sản phẩm AI nào trong danh mục.</p></div>';
+    return;
+  }
+  grid.innerHTML = PRODUCTS.map(p => `
+    <article class="catalog-card">
+      <button type="button" class="catalog-trigger" data-buy="${p.id}">
+        <div class="catalog-thumb"><img src="${p.image || ''}" alt="${p.title}" loading="lazy"></div>
+        <div class="catalog-body">
+          <h2 class="catalog-title">${p.title}</h2>
+          <p class="catalog-price"><span class="price-prefix">${p.pricePrefix || 'Từ'}</span><strong>${p.price || formatVnd(p.amount)}</strong></p>
+        </div>
+      </button>
+      <div class="catalog-actions">
+        <button type="button" class="catalog-btn catalog-btn-buy" data-buy="${p.id}">Mua ngay</button>
+        <button type="button" class="catalog-btn catalog-btn-cart" data-cart="${p.id}">+ Giỏ hàng</button>
+      </div>
+    </article>
+  `).join('');
+
+  grid.querySelectorAll('[data-buy]').forEach(btn => {
+    btn.onclick = () => {
+      const hit = PRODUCTS.find(x => x.id === btn.dataset.buy);
+      if (hit) openCheckoutView(hit);
+    };
+  });
+  grid.querySelectorAll('[data-cart]').forEach(btn => {
+    btn.onclick = () => {
+      const hit = PRODUCTS.find(x => x.id === btn.dataset.cart);
+      if (hit) addProductToCart(hit.id, hit.title, feedbackEl);
+    };
+  });
+}
+
+// --- 2. Chuyển sang giao diện thanh toán payOS cho gói đã chọn ---
+function buildDirectMsg() {
+  if (!selectedProduct) return '';
+  const email = ($('#co-email').value || '').trim() || '(chưa nhập)';
+  const phone = ($('#co-phone').value || '').trim();
+  const note = ($('#co-note').value || '').trim();
+  return [
+    `Chào Jiyu, mình muốn mua: ${selectedProduct.title}`,
+    `- Giá: ${selectedProduct.price || formatVnd(selectedProduct.amount)}`,
+    `- Email nhận tài khoản: ${email}`,
+    phone ? `- SĐT/Zalo: ${phone}` : '',
+    note ? `- Ghi chú: ${note}` : ''
+  ].filter(Boolean).join('\n');
+}
+
+function updateMethodUI() {
+  const selected = $('input[name="co_method"]:checked');
+  const isDirect = selected && selected.value === 'direct';
+  $('#co-method-payos').classList.toggle('is-selected', !isDirect);
+  $('#co-method-direct').classList.toggle('is-selected', isDirect);
+  $('#co-direct-box').hidden = !isDirect;
+  $('#co-submit').hidden = isDirect;
+  if (isDirect) $('#co-copy-msg').value = buildDirectMsg();
+}
+
+function openCheckoutView(product) {
+  selectedProduct = product;
+  catalogView.hidden = true;
+  coView.hidden = false;
+  $('#co-back-text').textContent = 'Quay lại danh mục AI';
+  $('#co-title').textContent = 'Thanh toán Tài khoản AI';
+  $('#co-table-items').innerHTML = `
+    <div class="co-item">
+      <img src="${product.image || ''}" alt="${product.title}">
+      <div class="co-item-info"><strong>${product.title}</strong><small>${product.note || 'Nâng cấp chính chủ · Bảo hành bởi Jiyu'}</small></div>
+      <span class="co-item-price">${product.price || formatVnd(product.amount)}</span>
+    </div>`;
+  $('#co-subtotal').textContent = product.price || formatVnd(product.amount);
+  $('#co-total').textContent = product.price || formatVnd(product.amount);
+  updateMethodUI();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function closeCheckoutView() {
+  coView.hidden = true;
+  catalogView.hidden = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$('#co-back').onclick = $('#co-change').onclick = closeCheckoutView;
+$$('input[name="co_method"]').forEach(r => { r.onchange = updateMethodUI; });
+['#co-email', '#co-phone', '#co-note'].forEach(sel => { $(sel).addEventListener('input', () => { if (!$('#co-direct-box').hidden) $('#co-copy-msg').value = buildDirectMsg(); }); });
+$('#co-copy-btn').onclick = () => copyOrderMessage($('#co-copy-msg'), $('#co-copy-status'));
+
+$('#co-form').onsubmit = async (e) => {
+  e.preventDefault();
+  if (!selectedProduct) return;
+  await submitPayosCheckout({
+    productId: selectedProduct.id,
+    quantity: 1,
+    email: $('#co-email').value.trim(),
+    phone: $('#co-phone').value.trim(),
+    note: $('#co-note').value.trim()
+  }, $('#co-status'), $('#co-submit'), () => {
+    $('#co-payos-offline').hidden = false;
+    $('input[name="co_method"][value="direct"]').checked = true;
+    updateMethodUI();
+  });
+};
+
+// Khởi chạy danh mục & tự mở sản phẩm nếu URL có ?mua=id
+renderCatalog();
+const preBuy = new URLSearchParams(location.search).get('mua');
+if (preBuy) {
+  const hit = PRODUCTS.find(x => x.id === preBuy);
+  if (hit) openCheckoutView(hit);
+}
+syncAuthAndCart();

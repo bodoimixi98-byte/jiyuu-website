@@ -24,18 +24,14 @@ def _inject_revision(page: bytes, revision: str) -> bytes:
 
 
 def build_site(out: Path, revision: str = "") -> None:
-    home = _inject_revision(
-        render_storefront(ROOT / "HTML/Jiyu.html", "https://jiyuu.io.vn", 25000),
-        revision,
-    )
-    ai_page = _inject_revision(
-        render_ai_page(ROOT / "HTML/tai-khoan-ai.html", "https://jiyuu.io.vn"),
-        revision,
-    )
-    login_page = _inject_revision(
-        render_login_page(ROOT / "HTML/dang-nhap.html", "https://jiyuu.io.vn"),
-        revision,
-    )
+    """Lắp ghép giao diện từ giao_dien/ vào dist/ (và đồng bộ HTML/ khi build mặc định)."""
+    home_raw = render_storefront(ROOT / "giao_dien/trang_chu.html", "https://jiyuu.io.vn", 25000)
+    ai_raw = render_ai_page(ROOT / "giao_dien/tai_khoan_ai.html", "https://jiyuu.io.vn")
+    login_raw = render_login_page(ROOT / "giao_dien/dang_nhap.html", "https://jiyuu.io.vn")
+
+    home = _inject_revision(home_raw, revision)
+    ai_page = _inject_revision(ai_raw, revision)
+    login_page = _inject_revision(login_raw, revision)
     content = {
         "index.html": home,
         "tai-khoan-ai.html": ai_page,
@@ -58,6 +54,14 @@ def build_site(out: Path, revision: str = "") -> None:
         raise RuntimeError("Unexpected files or links in dist. Review the output directory before deploying.")
     for name, data in content.items():
         (out / name).write_bytes(data)
+
+    # Giữ thư mục HTML/ luôn đồng bộ với nguồn giao_dien/ khi build dist/
+    if out.resolve() == (ROOT / "dist").resolve():
+        html_dir = ROOT / "HTML"
+        if html_dir.is_dir():
+            (html_dir / "Jiyu.html").write_bytes(home_raw)
+            (html_dir / "tai-khoan-ai.html").write_bytes(ai_raw)
+            (html_dir / "dang-nhap.html").write_bytes(login_raw)
 
 
 if __name__ == "__main__":
