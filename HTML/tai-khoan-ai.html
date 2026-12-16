@@ -343,6 +343,12 @@ nav a[aria-current], nav a:hover, footer a:hover { color: var(--jade); }
 nav a[aria-current]::after { transform: scaleX(1); }
 
 .btn, .round, .menu-button { justify-content: center; }
+.top-actions { display: flex; align-items: center; gap: 12px; flex: none; }
+.cart-link { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #0f2427; border: 1px solid var(--vien-ngoc); color: #d6efeb; transition: border-color .2s, background-color .2s, color .2s, transform .2s; }
+.cart-link:hover { border-color: var(--jade); background: #163639; color: var(--jade); transform: translateY(-1px); }
+.cart-link svg { width: 20px; height: 20px; stroke-width: 2; }
+.cart-badge { position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; display: grid; place-items: center; font-size: .72rem; font-weight: 800; line-height: 1; background: #143b38; color: var(--jade); border: 1px solid var(--jade); box-shadow: 0 2px 8px #0008; }
+.cart-badge.has-items { background: var(--jade); color: var(--chu-nut); border-color: var(--bg); }
 .btn { font-size: 1rem; font-weight: 700; gap: 10px; padding: 0 22px; min-height: var(--cao-nut); border-radius: var(--bo-goc-nut); line-height: 1.2; white-space: nowrap; transition: background-color .2s, border-color .2s, box-shadow .2s, transform .2s; }
 .btn:hover { transform: translateY(-2px); }
 .btn:active, .round:active { transform: scale(.98); }
@@ -622,7 +628,9 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
   :root { --header: 62px; --rong-trang: 92vw; --gutter: 18px; }
   .menu-button { display: flex; padding: 10px 0 10px 12px; margin-left: 5px; }
   .menu-button svg { height: 25px; width: 25px; }
-  .small { margin-left: auto; min-height: 36px; gap: 7px; padding: 0 13px; font-size: .88rem; }
+  .top-actions { margin-left: auto; gap: 8px; }
+  .cart-link { width: 36px; height: 36px; }
+  .small { min-height: 36px; gap: 7px; padding: 0 13px; font-size: .88rem; }
   .brand { font-size: 1.65rem; gap: 6px; }
   .brand svg { width: 38px; height: 34px; }
   nav { display: none; position: absolute; top: 100%; left: 0; width: 100%; height: auto; background: #0a171a; box-shadow: 0 18px 25px #02070970; padding: 10px 5vw 18px; border-bottom: 1px solid var(--line); }
@@ -651,10 +659,14 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
         <a href="/">Mod AOT 3</a>
         <a href="/tai-khoan-ai.html" aria-current="page">Tài khoản AI Pro</a>
         <a href="/#ho-tro">Hỗ trợ</a>
-        <a href="/dang-nhap.html#gio-hang" id="nav-cart-link">Giỏ hàng</a>
-        <a href="/dang-nhap.html" id="nav-auth-link">Đăng nhập</a>
       </nav>
-      <a href="/tai-khoan-ai.html#noi-dung" class="btn primary small"><svg><use href="#bag"/></svg>Chọn gói AI</a>
+      <div class="top-actions">
+        <a href="/dang-nhap.html#gio-hang" id="nav-cart-link" class="cart-link" aria-label="Giỏ hàng">
+          <svg aria-hidden="true"><use href="#cart"/></svg>
+          <span class="cart-badge" id="nav-cart-badge">0</span>
+        </a>
+        <a href="/dang-nhap.html" id="nav-auth-link" class="btn primary small"><svg aria-hidden="true"><use href="#user"/></svg><span id="nav-auth-label">Đăng nhập</span></a>
+      </div>
       <button class="menu-button" aria-label="Mở danh mục" aria-expanded="false" aria-controls="nav"><svg><use href="#menu"/></svg></button>
     </div>
   </header>
@@ -780,6 +792,8 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
       <circle cx="82.8" cy="38.7" r="2.05" fill="#082b32"/>
     </g></symbol>
     <symbol id="bag" viewBox="0 0 24 24"><path d="M5.8 6.7h12.4c1 0 1.5.6 1.6 1.5l1 11.1c.1 1-.7 1.7-1.6 1.7H4.8c-.9 0-1.7-.7-1.6-1.7l1-11.1c.1-.9.6-1.5 1.6-1.5Z"/><path d="M8.2 9V6a3.8 3.8 0 1 1 7.6 0v3"/></symbol>
+    <symbol id="cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2.5 3.5h3l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.4-1.1l1.5-6.8H6.3"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
     <symbol id="screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13.5" rx="2"/><path d="M8 21h8m-4-3.5V21"/></symbol>
     <symbol id="game" viewBox="0 0 24 24"><path d="M8 5.5h8c3 0 4 2 4.8 5l1.3 6a2.8 2.8 0 0 1-4.8 2.4l-2.6-3H9.3l-2.6 3A2.8 2.8 0 0 1 2 16.5l1.2-6c.7-3 1.8-5 4.8-5Z"/><path d="M8 9v4m-2-2h4m5.1 1h.05m2.1-2h.05" stroke-width="2"/></symbol>
     <symbol id="language" viewBox="0 0 24 24"><path d="M3 5h12m-6-3v3m-4 4 6.5 6.5M12.5 5C11 11 7.5 14.5 3 17m9 4 5-12 5 12m-8-4h6"/></symbol>
@@ -857,8 +871,14 @@ function readGuestCart() {
 }
 
 function updateCartBadge(count) {
-  const el = $('#nav-cart-link');
-  if (el) el.textContent = count > 0 ? `Giỏ hàng (${count})` : 'Giỏ hàng';
+  const n = Math.max(0, Number(count || 0));
+  const link = $('#nav-cart-link');
+  const badge = $('#nav-cart-badge');
+  if (badge) {
+    badge.textContent = String(n);
+    badge.classList.toggle('has-items', n > 0);
+  }
+  if (link) link.setAttribute('aria-label', n > 0 ? `Giỏ hàng (${n} sản phẩm)` : 'Giỏ hàng');
 }
 
 function syncGuestCartBadge() {
@@ -911,10 +931,9 @@ async function syncAuthAndCart(onReady) {
     if (!res.ok) { if (onReady) onReady(null); return; }
     const data = await res.json();
     currentUser = (data.authenticated && data.user) ? data.user : null;
-    if (navAuth) {
-      navAuth.textContent = currentUser ? currentUser.username : 'Đăng nhập';
-      navAuth.title = currentUser ? ('Tài khoản: ' + currentUser.email) : '';
-    }
+    const navAuthLabel = $('#nav-auth-label') || navAuth;
+    if (navAuthLabel) navAuthLabel.textContent = currentUser ? currentUser.username : 'Đăng nhập';
+    if (navAuth) navAuth.title = currentUser ? ('Tài khoản: ' + currentUser.email) : '';
     if (currentUser) {
       const coEmail = $('#co-email');
       if (coEmail && !coEmail.value && currentUser.email) coEmail.value = currentUser.email;

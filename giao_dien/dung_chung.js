@@ -56,8 +56,14 @@ function readGuestCart() {
 }
 
 function updateCartBadge(count) {
-  const el = $('#nav-cart-link');
-  if (el) el.textContent = count > 0 ? `Giỏ hàng (${count})` : 'Giỏ hàng';
+  const n = Math.max(0, Number(count || 0));
+  const link = $('#nav-cart-link');
+  const badge = $('#nav-cart-badge');
+  if (badge) {
+    badge.textContent = String(n);
+    badge.classList.toggle('has-items', n > 0);
+  }
+  if (link) link.setAttribute('aria-label', n > 0 ? `Giỏ hàng (${n} sản phẩm)` : 'Giỏ hàng');
 }
 
 function syncGuestCartBadge() {
@@ -110,10 +116,9 @@ async function syncAuthAndCart(onReady) {
     if (!res.ok) { if (onReady) onReady(null); return; }
     const data = await res.json();
     currentUser = (data.authenticated && data.user) ? data.user : null;
-    if (navAuth) {
-      navAuth.textContent = currentUser ? currentUser.username : 'Đăng nhập';
-      navAuth.title = currentUser ? ('Tài khoản: ' + currentUser.email) : '';
-    }
+    const navAuthLabel = $('#nav-auth-label') || navAuth;
+    if (navAuthLabel) navAuthLabel.textContent = currentUser ? currentUser.username : 'Đăng nhập';
+    if (navAuth) navAuth.title = currentUser ? ('Tài khoản: ' + currentUser.email) : '';
     if (currentUser) {
       const coEmail = $('#co-email');
       if (coEmail && !coEmail.value && currentUser.email) coEmail.value = currentUser.email;

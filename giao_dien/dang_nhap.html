@@ -206,6 +206,8 @@ $('#register-form').onsubmit = (e) => {
 $('#logout-btn').onclick = async () => {
   await fetch('/api/auth/logout', { method: 'POST' });
   currentUser = null;
+  const navAuthLabel = $('#nav-auth-label');
+  if (navAuthLabel) navAuthLabel.textContent = 'Đăng nhập';
   renderSignedState(null);
 };
 

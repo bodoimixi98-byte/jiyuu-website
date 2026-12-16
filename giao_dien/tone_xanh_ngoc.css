@@ -100,6 +100,12 @@ nav a[aria-current], nav a:hover, footer a:hover { color: var(--jade); }
 nav a[aria-current]::after { transform: scaleX(1); }
 
 .btn, .round, .menu-button { justify-content: center; }
+.top-actions { display: flex; align-items: center; gap: 12px; flex: none; }
+.cart-link { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #0f2427; border: 1px solid var(--vien-ngoc); color: #d6efeb; transition: border-color .2s, background-color .2s, color .2s, transform .2s; }
+.cart-link:hover { border-color: var(--jade); background: #163639; color: var(--jade); transform: translateY(-1px); }
+.cart-link svg { width: 20px; height: 20px; stroke-width: 2; }
+.cart-badge { position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; display: grid; place-items: center; font-size: .72rem; font-weight: 800; line-height: 1; background: #143b38; color: var(--jade); border: 1px solid var(--jade); box-shadow: 0 2px 8px #0008; }
+.cart-badge.has-items { background: var(--jade); color: var(--chu-nut); border-color: var(--bg); }
 .btn { font-size: 1rem; font-weight: 700; gap: 10px; padding: 0 22px; min-height: var(--cao-nut); border-radius: var(--bo-goc-nut); line-height: 1.2; white-space: nowrap; transition: background-color .2s, border-color .2s, box-shadow .2s, transform .2s; }
 .btn:hover { transform: translateY(-2px); }
 .btn:active, .round:active { transform: scale(.98); }
@@ -379,7 +385,9 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
   :root { --header: 62px; --rong-trang: 92vw; --gutter: 18px; }
   .menu-button { display: flex; padding: 10px 0 10px 12px; margin-left: 5px; }
   .menu-button svg { height: 25px; width: 25px; }
-  .small { margin-left: auto; min-height: 36px; gap: 7px; padding: 0 13px; font-size: .88rem; }
+  .top-actions { margin-left: auto; gap: 8px; }
+  .cart-link { width: 36px; height: 36px; }
+  .small { min-height: 36px; gap: 7px; padding: 0 13px; font-size: .88rem; }
   .brand { font-size: 1.65rem; gap: 6px; }
   .brand svg { width: 38px; height: 34px; }
   nav { display: none; position: absolute; top: 100%; left: 0; width: 100%; height: auto; background: #0a171a; box-shadow: 0 18px 25px #02070970; padding: 10px 5vw 18px; border-bottom: 1px solid var(--line); }

@@ -22,8 +22,6 @@ NAV_CONFIG: dict[str, dict[str, str]] = {
             '        <a href="/tai-khoan-ai.html">Tài khoản AI Pro</a>'
         ),
         "auth_current": "",
-        "cta_href": "#mua-mod",
-        "cta_label": "Mua ngay",
         "footer_top": "#tong-quan",
     },
     "tai_khoan_ai": {
@@ -33,8 +31,6 @@ NAV_CONFIG: dict[str, dict[str, str]] = {
             '        <a href="/#ho-tro">Hỗ trợ</a>'
         ),
         "auth_current": "",
-        "cta_href": "/tai-khoan-ai.html#noi-dung",
-        "cta_label": "Chọn gói AI",
         "footer_top": "#noi-dung",
     },
     "dang_nhap": {
@@ -44,8 +40,6 @@ NAV_CONFIG: dict[str, dict[str, str]] = {
             '        <a href="/#ho-tro">Hỗ trợ</a>'
         ),
         "auth_current": ' aria-current="page"',
-        "cta_href": "/tai-khoan-ai.html",
-        "cta_label": "Tài khoản AI Pro",
         "footer_top": "#noi-dung",
     },
 }
@@ -261,8 +255,6 @@ def render_page_bytes(
         .replace("{{STYLES}}", f"{css_fonts}\n\n{css_theme}")
         .replace("{{NAV_LINKS}}", nav["nav"])
         .replace("{{AUTH_CURRENT}}", nav["auth_current"])
-        .replace("{{CTA_HREF}}", nav["cta_href"])
-        .replace("{{CTA_LABEL}}", nav["cta_label"])
         .replace("{{PAGE_BODY}}", page_body)
         .replace("{{FOOTER_TOP}}", nav["footer_top"])
         .replace("{{EXTRA_DATA}}", extra_data)
