@@ -362,21 +362,40 @@ function openProductDetailView(product, opts) {
   showMedia(0);
 
   if (isGame) {
-    $('#pd-main-heading').textContent = 'Cốt truyện & Lối chơi';
+    $('#pd-main-heading').textContent = 'Thông tin chi tiết về Game & Bản Việt Hóa';
+    const overview = product.overview || product.note || 'Bản Mod Việt hóa hoàn chỉnh dành cho PC, dịch đầy đủ giao diện, lời thoại và hướng dẫn giúp trải nghiệm trọn vẹn tựa game.';
     const story = product.story || 'Trải nghiệm cốt truyện hấp dẫn được Việt hóa chỉn chu giúp bạn nắm trọn từng tình tiết và lời thoại nhân vật.';
     const gameplay = product.gameplay || 'Lối chơi hành động nhập vai cuốn hút, hỗ trợ đầy đủ giao diện, kỹ năng và hướng dẫn tiếng Việt trên PC.';
+    const req = product.requirements || 'Tương thích Windows PC. Cần có sẵn game gốc; tải tệp cài đặt ngay sau khi thanh toán và được Jiyu hỗ trợ cài đặt khi cần.';
     $('#pd-main-content').innerHTML = `
+      <div class="pd-block"><h3>Tổng quan sản phẩm</h3><p>${escHtml(overview)}</p></div>
       <div class="pd-block"><h3>Cốt truyện</h3><p>${escHtml(story)}</p></div>
-      <div class="pd-block"><h3>Lối chơi</h3><p>${escHtml(gameplay)}</p></div>`;
+      <div class="pd-block"><h3>Lối chơi &amp; Cơ chế nổi bật</h3><p>${escHtml(gameplay)}</p></div>
+      <div class="pd-block"><h3>Yêu cầu &amp; Hình thức nhận</h3><p>${escHtml(req)}</p></div>`;
   } else {
-    $('#pd-main-heading').textContent = 'Quyền lợi khi mua tài khoản';
+    $('#pd-main-heading').textContent = 'Thông số gói AI, Mô hình, Quota & Quyền lợi';
+    const isGpt = /chatgpt|gpt/i.test(product.id + ' ' + product.title);
+    const overview = product.overview || (isGpt
+      ? 'Gói ChatGPT Business chính chủ cung cấp không gian làm việc (Workspace) riêng biệt cho cá nhân hoặc nhóm làm việc: viết nội dung, lập trình, dịch thuật, phân tích Excel/PDF và xử lý tác vụ chuyên sâu.'
+      : 'Tài khoản AI Pro bản quyền chính chủ giúp tăng tốc học tập, lập trình, nghiên cứu và sáng tạo nội dung với các mô hình AI hàng đầu.');
+    const models = (Array.isArray(product.models) && product.models.length) ? product.models : (isGpt
+      ? ['GPT-4o / GPT-4.5 / GPT-5 (theo đợt OpenAI)', 'Mô hình suy luận o3 / o4-mini', 'Deep Research (nghiên cứu sâu)', 'Canvas & Tạo ảnh AI', 'Phân tích dữ liệu Python/Excel', 'Custom GPTs & Tìm kiếm Web']
+      : ['Các mô hình AI Pro mới nhất', 'Tìm kiếm & phân tích tài liệu', 'Hỗ trợ tạo mã nguồn & nội dung chuyên sâu']);
+    const quota = product.quota || (isGpt
+      ? 'Hạn mức (Quota) tin nhắn cao hơn bản Free và Plus rõ rệt trên cả mô hình chuẩn lẫn mô hình suy luận. Toàn bộ dữ liệu hội thoại trong gói Business được OpenAI cam kết KHÔNG dùng để huấn luyện mô hình; lịch sử chat riêng tư tuyệt đối, đăng nhập ổn định trên Web, PC (Windows/macOS) và điện thoại.'
+      : 'Hạn mức sử dụng cao theo đúng chuẩn gói trả phí chính chủ, tốc độ phản hồi ưu tiên kể cả giờ cao điểm, đăng nhập ổn định trên đa thiết bị.');
+    const delivery = product.delivery || 'Nâng cấp trực tiếp qua email chính chủ của bạn hoặc cấp tài khoản sạch riêng tư. Hỗ trợ hướng dẫn sử dụng và bảo hành đầy đủ suốt thời gian gói.';
     const benefits = (Array.isArray(product.benefits) && product.benefits.length) ? product.benefits : [
-      'Tài khoản / không gian làm việc bản quyền chính chủ, bảo mật lịch sử riêng tư.',
-      'Mở khóa đầy đủ tính năng cao cấp, mô hình AI mới nhất với tốc độ ưu tiên.',
-      'Kích hoạt trực tiếp qua email hoặc nhận tài khoản dùng ngay sau khi thanh toán payOS.',
-      'Bảo hành trọn thời gian gói đã mua — hỗ trợ xử lý nhanh qua Zalo / Facebook.'
+      'Không gian làm việc riêng tư, bảo mật dữ liệu và lịch sử hội thoại.',
+      'Mở khóa đầy đủ mô hình & công cụ cao cấp phục vụ học tập, code, làm việc.',
+      'Nâng cấp / bàn giao nhanh qua email sau khi thanh toán thành công.',
+      'Bảo hành trọn thời gian gói đã mua — lỗi xử lý hoặc cấp lại nhanh qua Zalo / Facebook.'
     ];
-    $('#pd-main-content').innerHTML = `<ul class="pd-perks">${benefits.map(b => `<li><svg><use href="#check"/></svg><span>${escHtml(b)}</span></li>`).join('')}</ul>`;
+    $('#pd-main-content').innerHTML = `
+      <div class="pd-block"><h3>Tài khoản dùng để làm gì?</h3><p>${escHtml(overview)}</p></div>
+      <div class="pd-block"><h3>Mô hình &amp; Công cụ được mở khóa</h3><div class="pd-model-list">${models.map(m => `<span class="pd-model-chip">${escHtml(m)}</span>`).join('')}</div></div>
+      <div class="pd-block"><h3>Quota (Hạn mức) &amp; Quyền riêng tư</h3><p>${escHtml(quota)}</p></div>
+      <div class="pd-block"><h3>Hình thức bàn giao &amp; Quyền lợi</h3><p style="margin-bottom:10px">${escHtml(delivery)}</p><ul class="pd-perks">${benefits.map(b => `<li><svg><use href="#check"/></svg><span>${escHtml(b)}</span></li>`).join('')}</ul></div>`;
   }
 
   $('#pd-feedback').hidden = true;

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080f12">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-zvZCCn4IAkLYrrQW6/0T82kMwmD8StNr/876M/NaJW4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TsIbGbNyB1Hk3Fx2RrNGU/Opc+V0Stckwwk+Y4f84Wo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Đăng nhập &amp; Tài khoản Jiyu — Jiyu</title>
 <meta name="description" content="Đăng nhập hoặc tạo tài khoản Jiyu để lưu giỏ hàng, thanh toán nhiều sản phẩm và xem lại lịch sử giao dịch cùng liên kết tải Mod.">
   <link rel="canonical" href="https://jiyuu.io.vn/dang-nhap.html">
@@ -514,9 +514,12 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .pd-actions { display: grid; gap: 10px; }
 .pd-bento { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .85fr); gap: clamp(18px, 2.4vw, 28px); margin-top: 22px; }
 .pd-card { padding: clamp(20px, 2.4vw, 28px); }
-.pd-content { display: grid; gap: 16px; color: #d1e5e2; font-size: .96rem; line-height: 1.7; }
-.pd-block h3 { margin: 0 0 6px; font-size: 1.04rem; color: var(--jade); }
+.pd-content { display: grid; gap: 14px; color: #d1e5e2; font-size: .95rem; line-height: 1.7; }
+.pd-block { padding: 14px 16px; border-radius: 12px; background: #09171a; border: 1px solid #46edc526; }
+.pd-block h3 { margin: 0 0 8px; font-size: 1.02rem; color: var(--jade); }
 .pd-block p { margin: 0; color: #cbe0dd; }
+.pd-model-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.pd-model-chip { padding: 4px 10px; border-radius: 8px; font-size: .82rem; font-weight: 600; background: #0e2d2d; color: var(--hover); border: 1px solid #46edc540; }
 .pd-perks { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .pd-perks li { display: flex; align-items: flex-start; gap: 10px; color: #d5e7e4; font-size: .94rem; }
 .pd-perks svg { width: 19px; height: 19px; color: var(--jade); margin-top: 3px; flex: none; }
@@ -1250,21 +1253,40 @@ function openProductDetailView(product, opts) {
   showMedia(0);
 
   if (isGame) {
-    $('#pd-main-heading').textContent = 'Cốt truyện & Lối chơi';
+    $('#pd-main-heading').textContent = 'Thông tin chi tiết về Game & Bản Việt Hóa';
+    const overview = product.overview || product.note || 'Bản Mod Việt hóa hoàn chỉnh dành cho PC, dịch đầy đủ giao diện, lời thoại và hướng dẫn giúp trải nghiệm trọn vẹn tựa game.';
     const story = product.story || 'Trải nghiệm cốt truyện hấp dẫn được Việt hóa chỉn chu giúp bạn nắm trọn từng tình tiết và lời thoại nhân vật.';
     const gameplay = product.gameplay || 'Lối chơi hành động nhập vai cuốn hút, hỗ trợ đầy đủ giao diện, kỹ năng và hướng dẫn tiếng Việt trên PC.';
+    const req = product.requirements || 'Tương thích Windows PC. Cần có sẵn game gốc; tải tệp cài đặt ngay sau khi thanh toán và được Jiyu hỗ trợ cài đặt khi cần.';
     $('#pd-main-content').innerHTML = `
+      <div class="pd-block"><h3>Tổng quan sản phẩm</h3><p>${escHtml(overview)}</p></div>
       <div class="pd-block"><h3>Cốt truyện</h3><p>${escHtml(story)}</p></div>
-      <div class="pd-block"><h3>Lối chơi</h3><p>${escHtml(gameplay)}</p></div>`;
+      <div class="pd-block"><h3>Lối chơi &amp; Cơ chế nổi bật</h3><p>${escHtml(gameplay)}</p></div>
+      <div class="pd-block"><h3>Yêu cầu &amp; Hình thức nhận</h3><p>${escHtml(req)}</p></div>`;
   } else {
-    $('#pd-main-heading').textContent = 'Quyền lợi khi mua tài khoản';
+    $('#pd-main-heading').textContent = 'Thông số gói AI, Mô hình, Quota & Quyền lợi';
+    const isGpt = /chatgpt|gpt/i.test(product.id + ' ' + product.title);
+    const overview = product.overview || (isGpt
+      ? 'Gói ChatGPT Business chính chủ cung cấp không gian làm việc (Workspace) riêng biệt cho cá nhân hoặc nhóm làm việc: viết nội dung, lập trình, dịch thuật, phân tích Excel/PDF và xử lý tác vụ chuyên sâu.'
+      : 'Tài khoản AI Pro bản quyền chính chủ giúp tăng tốc học tập, lập trình, nghiên cứu và sáng tạo nội dung với các mô hình AI hàng đầu.');
+    const models = (Array.isArray(product.models) && product.models.length) ? product.models : (isGpt
+      ? ['GPT-4o / GPT-4.5 / GPT-5 (theo đợt OpenAI)', 'Mô hình suy luận o3 / o4-mini', 'Deep Research (nghiên cứu sâu)', 'Canvas & Tạo ảnh AI', 'Phân tích dữ liệu Python/Excel', 'Custom GPTs & Tìm kiếm Web']
+      : ['Các mô hình AI Pro mới nhất', 'Tìm kiếm & phân tích tài liệu', 'Hỗ trợ tạo mã nguồn & nội dung chuyên sâu']);
+    const quota = product.quota || (isGpt
+      ? 'Hạn mức (Quota) tin nhắn cao hơn bản Free và Plus rõ rệt trên cả mô hình chuẩn lẫn mô hình suy luận. Toàn bộ dữ liệu hội thoại trong gói Business được OpenAI cam kết KHÔNG dùng để huấn luyện mô hình; lịch sử chat riêng tư tuyệt đối, đăng nhập ổn định trên Web, PC (Windows/macOS) và điện thoại.'
+      : 'Hạn mức sử dụng cao theo đúng chuẩn gói trả phí chính chủ, tốc độ phản hồi ưu tiên kể cả giờ cao điểm, đăng nhập ổn định trên đa thiết bị.');
+    const delivery = product.delivery || 'Nâng cấp trực tiếp qua email chính chủ của bạn hoặc cấp tài khoản sạch riêng tư. Hỗ trợ hướng dẫn sử dụng và bảo hành đầy đủ suốt thời gian gói.';
     const benefits = (Array.isArray(product.benefits) && product.benefits.length) ? product.benefits : [
-      'Tài khoản / không gian làm việc bản quyền chính chủ, bảo mật lịch sử riêng tư.',
-      'Mở khóa đầy đủ tính năng cao cấp, mô hình AI mới nhất với tốc độ ưu tiên.',
-      'Kích hoạt trực tiếp qua email hoặc nhận tài khoản dùng ngay sau khi thanh toán payOS.',
-      'Bảo hành trọn thời gian gói đã mua — hỗ trợ xử lý nhanh qua Zalo / Facebook.'
+      'Không gian làm việc riêng tư, bảo mật dữ liệu và lịch sử hội thoại.',
+      'Mở khóa đầy đủ mô hình & công cụ cao cấp phục vụ học tập, code, làm việc.',
+      'Nâng cấp / bàn giao nhanh qua email sau khi thanh toán thành công.',
+      'Bảo hành trọn thời gian gói đã mua — lỗi xử lý hoặc cấp lại nhanh qua Zalo / Facebook.'
     ];
-    $('#pd-main-content').innerHTML = `<ul class="pd-perks">${benefits.map(b => `<li><svg><use href="#check"/></svg><span>${escHtml(b)}</span></li>`).join('')}</ul>`;
+    $('#pd-main-content').innerHTML = `
+      <div class="pd-block"><h3>Tài khoản dùng để làm gì?</h3><p>${escHtml(overview)}</p></div>
+      <div class="pd-block"><h3>Mô hình &amp; Công cụ được mở khóa</h3><div class="pd-model-list">${models.map(m => `<span class="pd-model-chip">${escHtml(m)}</span>`).join('')}</div></div>
+      <div class="pd-block"><h3>Quota (Hạn mức) &amp; Quyền riêng tư</h3><p>${escHtml(quota)}</p></div>
+      <div class="pd-block"><h3>Hình thức bàn giao &amp; Quyền lợi</h3><p style="margin-bottom:10px">${escHtml(delivery)}</p><ul class="pd-perks">${benefits.map(b => `<li><svg><use href="#check"/></svg><span>${escHtml(b)}</span></li>`).join('')}</ul></div>`;
   }
 
   $('#pd-feedback').hidden = true;

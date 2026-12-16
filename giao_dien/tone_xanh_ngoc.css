@@ -270,9 +270,12 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .pd-actions { display: grid; gap: 10px; }
 .pd-bento { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .85fr); gap: clamp(18px, 2.4vw, 28px); margin-top: 22px; }
 .pd-card { padding: clamp(20px, 2.4vw, 28px); }
-.pd-content { display: grid; gap: 16px; color: #d1e5e2; font-size: .96rem; line-height: 1.7; }
-.pd-block h3 { margin: 0 0 6px; font-size: 1.04rem; color: var(--jade); }
+.pd-content { display: grid; gap: 14px; color: #d1e5e2; font-size: .95rem; line-height: 1.7; }
+.pd-block { padding: 14px 16px; border-radius: 12px; background: #09171a; border: 1px solid #46edc526; }
+.pd-block h3 { margin: 0 0 8px; font-size: 1.02rem; color: var(--jade); }
 .pd-block p { margin: 0; color: #cbe0dd; }
+.pd-model-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.pd-model-chip { padding: 4px 10px; border-radius: 8px; font-size: .82rem; font-weight: 600; background: #0e2d2d; color: var(--hover); border: 1px solid #46edc540; }
 .pd-perks { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .pd-perks li { display: flex; align-items: flex-start; gap: 10px; color: #d5e7e4; font-size: .94rem; }
 .pd-perks svg { width: 19px; height: 19px; color: var(--jade); margin-top: 3px; flex: none; }
