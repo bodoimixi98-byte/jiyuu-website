@@ -10,6 +10,7 @@ import ipaddress
 import json
 import mimetypes
 import re
+import secrets
 import threading
 import time
 import urllib.parse
@@ -19,6 +20,9 @@ from pathlib import Path
 from typing import Any
 
 from giao_dien.bo_lap_ghep import load_catalog_products, render_page_bytes
+from may_chu.chuyen_khoan import original_qr, transfer_details, watch_credits
+from may_chu.bao_mat import RequestLimits
+from may_chu.momo_api import MoMoClient
 from payos_core import (
     Config,
     OrderStore,
@@ -137,11 +141,23 @@ class JiyuApp:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         self.store = OrderStore(cfg.db_path)
+        self.limits = RequestLimits()
         self.payos = PayOSClient(cfg)
+        self.momo = MoMoClient(cfg)
         self.html_path = cfg.base_dir / "giao_dien" / "trang_chu.html"
         self.ai_html_path = cfg.base_dir / "giao_dien" / "tai_khoan_ai.html"
         self.login_html_path = cfg.base_dir / "giao_dien" / "dang_nhap.html"
         self.og_image_path = cfg.base_dir / "IMAGE" / "levi.webp"
+
+    def start_reconciliation(self) -> threading.Event:
+        stop = threading.Event()
+        if self.cfg.payment_mode == "local":
+            self.cfg.credit_dir.mkdir(parents=True, exist_ok=True)
+            print("Thư mục báo có riêng:", self.cfg.credit_dir)
+            threading.Thread(
+                target=watch_credits, args=(self.cfg, self.store, self.send_email_async, stop), daemon=True
+            ).start()
+        return stop
 
     def render_index_html(self) -> bytes:
         return render_storefront(self.html_path, self.cfg.app_base_url, self.cfg.product_price)
@@ -233,6 +249,7 @@ class JiyuApp:
         remaining = max(0, self.cfg.download_max_uses - int(order["download_count"])) if has_mod else 0
         return {
             "orderCode": int(order["order_code"]),
+            "paymentMethod": order["payment_method"],
             "status": order["status"],
             "productId": str(order.get("product_id") or "aot3-mod"),
             "productName": str(order.get("product_name") or self.cfg.product_name),
@@ -246,8 +263,30 @@ class JiyuApp:
             "remainingDownloads": remaining,
             "maxDownloads": self.cfg.download_max_uses if has_mod else 0,
             "emailSent": bool(order["email_sent"]),
-            "checkoutUrl": order.get("checkout_url") if order["status"] == "PENDING" else None,
+            "checkoutUrl": order.get("checkout_url") if (
+                order["status"] == "PENDING" and order["payment_method"] in self.cfg.payment_methods
+            ) else None,
         }
+
+    def sync_payos(self, order: dict[str, Any]) -> dict[str, Any]:
+        if (order["payment_method"] != "payos" or order["status"] != "PENDING"
+                or not order["payment_link_id"] or self.cfg.payos_mock or not self.cfg.payos_configured):
+            return order
+        code = order["order_code"]
+        try:
+            info = self.payos.get_payment_info(code)
+            if info.get("orderCode") != code or info.get("id") != order["payment_link_id"]:
+                return order
+            if info.get("status") == "PAID" and int(info.get("amountPaid") or 0) >= order["amount"]:
+                order, newly_paid = self.store.mark_paid(code, self.cfg)
+                if newly_paid:
+                    self.send_email_async(order)
+            elif info.get("status") in ("CANCELLED", "EXPIRED"):
+                self.store.mark_cancelled(code)
+                return self.store.get_order(code) or order
+        except Exception as exc:
+            print(f"[payOS] Lỗi đồng bộ đơn hàng ({type(exc).__name__}).")
+        return order
 
     def send_email_async(self, order: dict[str, Any]) -> None:
         if not self.cfg.smtp_configured or order.get("email_sent"):
@@ -258,14 +297,14 @@ class JiyuApp:
                 if send_download_email(self.cfg, order, self.cfg.app_base_url):
                     self.store.mark_email_sent(int(order["order_code"]))
             except Exception as exc:
-                print(f"[SMTP] Gửi email thất bại cho đơn #{order['order_code']}: {exc}")
+                print(f"[SMTP] Gửi email thất bại cho đơn #{order['order_code']} ({type(exc).__name__}).")
 
         threading.Thread(target=_worker, daemon=True).start()
 
 
 def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "JiyuPayOS/1.0"
+        server_version = "Jiyu"
         timeout = 30
 
         def log_message(self, format: str, *args: Any) -> None:
@@ -286,6 +325,8 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
             if not extra_headers or "Cache-Control" not in extra_headers:
                 self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
             if extra_headers:
                 for k, v in extra_headers.items():
                     self.send_header(k, v)
@@ -456,21 +497,9 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                 serialized: list[dict[str, Any]] = []
                 refreshed_count = 0
                 for order in orders:
-                    if order["status"] == "PENDING" and not app.cfg.payos_mock and refreshed_count < 5:
+                    if order["payment_method"] == "payos" and order["status"] == "PENDING" and refreshed_count < 5:
                         refreshed_count += 1
-                        try:
-                            info = app.payos.get_payment_info(int(order["order_code"]))
-                            payos_status = str(info.get("status", "")).upper()
-                            amount_paid = int(info.get("amountPaid") or 0)
-                            if payos_status == "PAID" and amount_paid >= int(order["amount"]):
-                                order, newly_paid = app.store.mark_paid(int(order["order_code"]), app.cfg)
-                                if newly_paid:
-                                    app.send_email_async(order)
-                            elif payos_status in ("CANCELLED", "EXPIRED"):
-                                app.store.mark_cancelled(int(order["order_code"]))
-                                order = app.store.get_order(int(order["order_code"])) or order
-                        except Exception as exc:
-                            print(f"[payOS] Lỗi đồng bộ đơn #{order['order_code']}: {exc}")
+                        order = app.sync_payos(order)
                     serialized.append(app.serialize_order(order))
                 self._send_json(200, {"ok": True, "orders": serialized})
                 return
@@ -481,6 +510,9 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     {
                         "ok": True,
                         "payosConfigured": app.cfg.payos_configured,
+                        "momoConfigured": app.cfg.momo_configured,
+                        "momoTest": app.cfg.momo_env == "test",
+                        "paymentMethods": app.cfg.payment_methods,
                         "payosMock": app.cfg.payos_mock,
                         "modFileReady": app.cfg.mod_file_path.is_file(),
                         "smtpConfigured": app.cfg.smtp_configured,
@@ -502,7 +534,8 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                 owns_order = bool(
                     current_user and order and order.get("user_id") and int(order["user_id"]) == int(current_user["id"])
                 )
-                if not app.cfg.payos_mock and not owns_order:
+                mock_order = app.cfg.payos_mock and order and order["payment_method"] == "payos"
+                if not mock_order and not owns_order:
                     proof = self._get_cookie(f"jiyu_order_{order_code}") or ""
                     if not hmac.compare_digest(proof.encode(), app.checkout_cookie(order_code).encode()):
                         self._send_json(403, {"error": "Hãy mở lại đơn trên trình duyệt đã đặt mua."})
@@ -511,22 +544,9 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     self._send_json(404, {"error": "Không tìm thấy đơn hàng."})
                     return
 
-                if order["status"] == "PENDING" and not app.cfg.payos_mock:
-                    try:
-                        info = app.payos.get_payment_info(order_code)
-                        payos_status = str(info.get("status", "")).upper()
-                        amount_paid = int(info.get("amountPaid") or 0)
-                        if payos_status == "PAID" and amount_paid >= int(order["amount"]):
-                            order, newly_paid = app.store.mark_paid(order_code, app.cfg)
-                            if newly_paid:
-                                app.send_email_async(order)
-                        elif payos_status in ("CANCELLED", "EXPIRED"):
-                            app.store.mark_cancelled(order_code)
-                            order = app.store.get_order(order_code) or order
-                    except Exception as exc:
-                        print(f"[payOS] Lỗi kiểm tra đơn #{order_code}: {exc}")
-
-                self._send_json(200, app.serialize_order(order))
+                result = app.serialize_order(app.sync_payos(order))
+                result["transfer"] = transfer_details(app.cfg, order)
+                self._send_json(200, result)
                 return
 
             if path == "/mock-payos" and app.cfg.payos_mock:
@@ -536,7 +556,7 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     self._send_bytes(400, _render_error_html("Lỗi đơn hàng", "Mã đơn không hợp lệ."), "text/html; charset=utf-8")
                     return
                 order = app.store.get_order(int(raw_code))
-                if not order:
+                if not order or order["payment_method"] != "payos":
                     self._send_bytes(404, _render_error_html("Không tìm thấy đơn", "Đơn hàng không tồn tại."), "text/html; charset=utf-8")
                     return
                 product_label = str(order.get("product_name") or app.cfg.product_name)
@@ -548,13 +568,23 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
         def do_POST(self) -> None:
             parsed = urllib.parse.urlparse(self.path)
             path = parsed.path
+            if path not in ("/api/payos-webhook", "/api/momo-ipn"):
+                origin = self.headers.get("Origin")
+                if ((origin and origin != app.cfg.app_base_url)
+                        or self.headers.get("Sec-Fetch-Site") == "cross-site"):
+                    self._send_json(403, {"error": "Nguồn yêu cầu không hợp lệ."})
+                    return
+            cap = {"/api/auth/login": 30, "/api/auth/register": 6, "/api/checkout": 15}.get(path)
+            if cap and not app.limits.allow(path, self._client_ip(), cap):
+                self._send_json(429, {"error": "Quá nhiều yêu cầu. Vui lòng thử lại sau một phút."}, {"Retry-After": "60"})
+                return
 
             if path == "/api/auth/register":
                 try:
                     body = self._read_json()
                     username = validate_username(str(body.get("username", "")))
                     email = validate_email(str(body.get("email", "")))
-                    password_hash = hash_password(str(body.get("password", "")))
+                    password_hash = hash_password(body.get("password", ""))
                     remember = bool(body.get("remember", True))
                 except (ValueError, json.JSONDecodeError) as exc:
                     self._send_json(400, {"error": str(exc)})
@@ -573,12 +603,16 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     identifier = str(body.get("identifier", "")).strip()
                     password = str(body.get("password", ""))
                     remember = bool(body.get("remember", False))
-                    if not identifier or not password:
+                    if not identifier or not password or len(identifier) > 254 or len(password) > 128:
                         raise ValueError("Vui lòng nhập tên tài khoản/email và mật khẩu.")
                 except (ValueError, json.JSONDecodeError) as exc:
                     self._send_json(400, {"error": str(exc)})
                     return
                 record = app.store.find_user_by_identifier(identifier)
+                account_key = str(record["id"]) if record else "unknown:" + identifier.lower()
+                if not app.limits.allow("login", account_key, 10):
+                    self._send_json(429, {"error": "Hãy đợi một phút rồi đăng nhập lại."}, {"Retry-After": "60"})
+                    return
                 if not record or not verify_password(password, str(record["password_hash"])):
                     self._send_json(401, {"error": "Tên tài khoản, email hoặc mật khẩu không đúng."})
                     return
@@ -653,7 +687,7 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                 self._send_json(200, {"ok": True, **cart_data})
                 return
 
-            if path in ("/api/checkout", "/api/payos-webhook") and not app.cfg.payos_configured:
+            if path == "/api/payos-webhook" and not app.cfg.payos_configured:
                 self._send_json(503, {"error": "Thanh toán tự động đang tạm dừng. Vui lòng liên hệ Jiyu."})
                 return
 
@@ -661,12 +695,19 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                 current_user = self._current_user()
                 try:
                     body = self._read_json()
+                    method = body.get("paymentMethod", "payos")
+                    if method not in ("payos", "momo", "klb", "tcb", "momo_wallet"):
+                        raise ValueError("Phương thức thanh toán không hợp lệ.")
+                    if method not in app.cfg.payment_methods:
+                        self._send_json(503, {"error": "Kênh này chưa sẵn sàng. Vui lòng chọn lại phương thức thanh toán."})
+                        return
                     email = validate_email(str(body.get("email", "")))
                     raw_items = body.get("items")
                     from_cart = bool(body.get("fromCart"))
                     contact_name = str(body.get("contactName") or "").strip()[:100]
                     phone = str(body.get("phone") or "").strip()[:30]
-                    contact_info = " | ".join(part for part in (contact_name, phone) if part)
+                    note = str(body.get("note") or "").strip()[:300]
+                    contact_info = " | ".join(part for part in (contact_name, phone, note) if part)
                 except (ValueError, json.JSONDecodeError) as exc:
                     self._send_json(400, {"error": str(exc)})
                     return
@@ -735,8 +776,13 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                         }
                     ]
 
+                if method == "momo" and not 1_000 <= amount <= 50_000_000:
+                    self._send_json(400, {"error": "MoMo hỗ trợ đơn từ 1.000 đến 50.000.000 đồng."})
+                    return
                 try:
                     order_code = app.store.allocate_order_code()
+                    request_id = secrets.token_hex(16) if method == "momo" else None
+                    recipient = app.cfg.recipient(method)
                     app.store.create_order(
                         order_code,
                         email,
@@ -747,7 +793,26 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                         user_id=int(current_user["id"]) if current_user else None,
                         items_json=json.dumps(order_items, ensure_ascii=False),
                         from_cart=from_cart,
+                        payment_method=method,
+                        payment_link_id=request_id,
+                        recipient_account=recipient["account"] if recipient else None,
                     )
+                    secure = "; Secure" if app.cfg.app_base_url.startswith("https://") else ""
+                    cookie = {"Set-Cookie": (
+                        f"jiyu_order_{order_code}={app.checkout_cookie(order_code)}; "
+                        f"Path=/api/order-status; Max-Age={app.cfg.download_ttl_hours * 3600}; "
+                        f"HttpOnly; SameSite=Lax{secure}"
+                    )}
+                    if recipient:
+                        self._send_json(200, {"orderCode": order_code, "paymentMethod": method}, cookie)
+                        return
+                    if method == "momo":
+                        checkout_url = app.momo.create_payment_link(order_code, amount, request_id)
+                        app.store.attach_payment_link(order_code, request_id, checkout_url)
+                        self._send_json(200, {
+                            "orderCode": order_code, "paymentMethod": method, "checkoutUrl": checkout_url,
+                        }, cookie)
+                        return
                     payos_items = [
                         {
                             "name": str(it["title"])[:80],
@@ -767,27 +832,48 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                             product_name=product_name,
                             items=payos_items,
                         )
-                    checkout_url = str(link_data.get("checkoutUrl", ""))
-                    payment_link_id = str(link_data.get("paymentLinkId", ""))
-                    if not checkout_url:
+                    checkout_url = str(link_data.get("checkoutUrl") or "")
+                    payment_link_id = str(link_data.get("paymentLinkId") or "")
+                    if not checkout_url or not payment_link_id:
                         raise RuntimeError("payOS không trả về liên kết thanh toán.")
                     app.store.attach_payment_link(order_code, payment_link_id, checkout_url)
-                    secure = "; Secure" if app.cfg.app_base_url.startswith("https://") else ""
                     self._send_json(
                         200,
                         {
                             "orderCode": order_code,
+                            "paymentMethod": method,
                             "checkoutUrl": checkout_url,
                         },
-                        {"Set-Cookie": (
-                            f"jiyu_order_{order_code}={app.checkout_cookie(order_code)}; "
-                            f"Path=/api/order-status; Max-Age={app.cfg.download_ttl_hours * 3600}; "
-                            f"HttpOnly; SameSite=Lax{secure}"
-                        )},
+                        cookie,
                     )
                 except Exception as exc:
-                    print(f"[payOS] Checkout failed: {type(exc).__name__}: {exc}")
+                    print(f"[Checkout] Không tạo được đơn ({type(exc).__name__}).")
                     self._send_json(502, {"error": "Không thể tạo đơn. Vui lòng liên hệ Jiyu."})
+                return
+
+            if path == "/api/momo-ipn":
+                if not app.cfg.momo_configured:
+                    self._send_json(503, {"error": "MoMo chưa được cấu hình."})
+                    return
+                try:
+                    data = self._read_json()
+                    code = app.momo.verify_ipn(data)
+                    order = app.store.get_order(code)
+                    if (not order or order["payment_method"] != "momo"
+                            or data["requestId"] != order["payment_link_id"]
+                            or data["amount"] != order["amount"]):
+                        raise ValueError("Giao dịch không khớp với đơn hàng.")
+                    if data["resultCode"] == 0:
+                        updated, newly_paid = app.store.mark_paid(
+                            code, app.cfg, method="momo", transfer_id=str(data["transId"])
+                        )
+                        if newly_paid:
+                            app.send_email_async(updated)
+                except ValueError:
+                    self._send_json(400, {"error": "Thông báo MoMo không hợp lệ."})
+                    return
+                self.send_response(204)
+                self.end_headers()
                 return
 
             if path == "/api/payos-webhook":
@@ -821,8 +907,13 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     self._send_json(200, {"success": True, "ignored": "Order not found"})
                     return
 
+                if order["payment_method"] != "payos" or order["status"] != "PENDING":
+                    self._send_json(200, {"success": True, "ignored": "Inactive payment link"})
+                    return
+
                 paid_ok = (body.get("success") is True and body.get("code") == "00"
                            and data.get("code") == "00"
+                           and data.get("currency", "VND") == "VND"
                            and data.get("paymentLinkId") == order["payment_link_id"]
                            and bool(order["payment_link_id"]))
                 try:
@@ -850,6 +941,8 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                         ticket = (form.get("ticket") or [""])[0]
 
                     order = parse_and_verify_ticket(ticket, app.store, app.cfg.app_secret)
+                    if not app.order_has_mod(order):
+                        raise PermissionError("Đơn hàng không có bản Mod.")
                     if not app.cfg.mod_file_path.is_file():
                         raise FileNotFoundError(
                             "File mod chưa được tải lên máy chủ. Vui lòng liên hệ Jiyu qua Zalo 0777 921 538."
@@ -905,6 +998,10 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
                     self._send_bytes(400, _render_error_html("Lỗi", "Mã đơn không hợp lệ."), "text/html; charset=utf-8")
                     return
                 order_code = int(raw_code)
+                pending = app.store.get_order(order_code)
+                if not pending or pending["payment_method"] != "payos" or pending["status"] != "PENDING":
+                    self._send_json(400, {"error": "Đơn thử không hợp lệ."})
+                    return
                 order, newly_paid = app.store.mark_paid(order_code, app.cfg)
                 if newly_paid:
                     app.send_email_async(order)
@@ -919,6 +1016,22 @@ def make_handler(app: JiyuApp) -> type[BaseHTTPRequestHandler]:
 
 
 def validate_server_config(cfg: Config) -> None:
+    if cfg.local_qr:
+        for method in cfg.payment_methods:
+            recipient = cfg.recipient(method)
+            if recipient:
+                original_qr(cfg.local_qr.get(method, ""), recipient["bin"], recipient["account"])
+    if cfg.payment_mode not in ("local", "payos") or (cfg.payment_mode == "local" and cfg.payos_mock):
+        raise ValueError("Chọn PAYMENT_MODE=local với PAYOS_MOCK=0 hoặc PAYMENT_MODE=payos.")
+    if cfg.momo_env not in ("off", "test", "production"):
+        raise ValueError("MOMO_ENV phải là off, test hoặc production.")
+    if cfg.momo_env == "test" and urllib.parse.urlsplit(cfg.app_base_url).hostname in (
+        "jiyuu.io.vn", "www.jiyuu.io.vn", "api.jiyuu.io.vn"
+    ):
+        raise ValueError("Không bật MoMo Test trên website bán hàng.")
+    if cfg.momo_env == "production" and (not cfg.app_base_url.startswith("https://")
+                                         or cfg.momo_partner_code.upper().endswith("_TEST")):
+        raise ValueError("MoMo Production yêu cầu HTTPS và bộ khóa thật.")
     if cfg.app_base_url.startswith("https://"):
         if cfg.payos_mock:
             raise ValueError("Không chạy PAYOS_MOCK với URL công khai.")
@@ -932,7 +1045,8 @@ def run_server(cfg: Config | None = None) -> None:
     validate_server_config(resolved_cfg)
     app = JiyuApp(resolved_cfg)
     httpd = ThreadingHTTPServer(("127.0.0.1", resolved_cfg.port), make_handler(app))
-    mode = "MOCK (PAYOS_MOCK=1)" if resolved_cfg.payos_mock else ("payOS LIVE" if resolved_cfg.payos_configured else "CHƯA CẤU HÌNH KEY PAYOS")
+    stop = app.start_reconciliation()
+    mode = "MOCK (PAYOS_MOCK=1)" if resolved_cfg.payos_mock else (", ".join(resolved_cfg.payment_methods) or "Chỉ liên hệ")
     print(f"Jiyu server đang chạy tại {resolved_cfg.app_base_url} (port {resolved_cfg.port}) | Chế độ: {mode}")
     print(f"File mod gốc: {resolved_cfg.mod_file_path} ({'sẵn sàng' if resolved_cfg.mod_file_path.is_file() else 'chưa có file'})")
     try:
@@ -940,6 +1054,7 @@ def run_server(cfg: Config | None = None) -> None:
     except KeyboardInterrupt:
         print("\nĐã dừng server.")
     finally:
+        stop.set()
         httpd.server_close()
 
 

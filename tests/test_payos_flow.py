@@ -499,7 +499,7 @@ class PayOSTestCase(unittest.TestCase):
 
         call_a(
             "/api/auth/register",
-            {"username": "cart_buyer", "email": "cart@example.com", "password": "password123"},
+            {"username": "cart_buyer", "email": "cart@example.com", "password": "cart-password-123"},
         )
         _, cart1 = call_a(
             "/api/account/cart/update",
@@ -518,7 +518,7 @@ class PayOSTestCase(unittest.TestCase):
         call_a("/api/auth/logout", {})
         call_a(
             "/api/auth/login",
-            {"identifier": "cart_buyer", "password": "password123"},
+            {"identifier": "cart_buyer", "password": "cart-password-123"},
         )
         _, persisted = call_a("/api/account/cart")
         self.assertEqual(persisted["totalAmount"], 525000)
@@ -571,7 +571,7 @@ class PayOSTestCase(unittest.TestCase):
             urllib.request.Request(
                 self.base_url + "/api/auth/register",
                 data=json.dumps(
-                    {"username": "other_user", "email": "other@example.com", "password": "password123"}
+                    {"username": "other_user", "email": "other@example.com", "password": "cart-password-123"}
                 ).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
             )
@@ -618,11 +618,12 @@ class PayOSTestCase(unittest.TestCase):
             def __exit__(self, *args):
                 return False
 
-            def starttls(self):
-                pass
+            def starttls(self, *, context):
+                self.verified_tls = context.check_hostname
 
             def login(self, user, pw):
-                pass
+                if not self.verified_tls:
+                    raise AssertionError("SMTP must validate the server certificate")
 
             def send_message(self, msg):
                 sent_messages.append(msg)

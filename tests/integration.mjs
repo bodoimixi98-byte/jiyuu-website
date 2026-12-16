@@ -12,18 +12,21 @@ from dataclasses import replace
 with tempfile.TemporaryDirectory() as d:
     p=Path(d)
     with zipfile.ZipFile(p/'demo.zip','w') as z: z.writestr('demo.txt','demo')
-    cfg=replace(Config.from_env(p),base_dir=Path.cwd(),app_base_url="http://127.0.0.1:149",
-                payos_mock=True,mod_file_path=p/'demo.zip',db_path=p/'test.db',smtp_host='')
+    cfg=replace(Config.from_env(p),base_dir=Path.cwd(),app_base_url="http://127.0.0.1",
+                payment_mode="payos",payos_mock=True,mod_file_path=p/'demo.zip',db_path=p/'test.db',smtp_host='')
     app=JiyuApp(cfg)
-    with ThreadingHTTPServer(('127.0.0.1',149),make_handler(app)) as server:
-        print('Ready')
+    with ThreadingHTTPServer(('127.0.0.1',0),make_handler(app)) as server:
+        print(server.server_port)
         server.serve_forever()
 `], {stdio:['ignore','pipe','inherit'],windowsHide:true});
 let worker;
 try {
-  await Promise.race([once(py.stdout, 'data'), once(py, 'exit').then(()=>{throw Error('Check port 149')})]);
+  const [ready] = await Promise.race([once(py.stdout, 'data'), once(py, 'exit').then(()=>{throw Error('Test API stopped')})]);
+  const port = ready.toString().trim();
+  assert.match(port, /^[0-9]+$/);
   worker = await unstable_dev('cloudflare/worker.mjs', {
     config:'wrangler.jsonc', ip:'127.0.0.1', local:true, port:0, persist:false,
+    vars:{TEST_API_PORT:port},
     experimental:{disableExperimentalWarning:true},
   });
   const base='http://127.0.0.1:'+worker.port;
@@ -41,7 +44,7 @@ try {
   assert.equal(checkout.status,200);
   assert.match(checkout.headers.get('set-cookie'),/jiyu_order_/);
   const {orderCode}=await checkout.json();
-  const confirm=await fetch('http://127.0.0.1:149/mock-payos/confirm',{method:'POST',body:'orderCode='+orderCode,redirect:'manual'});
+  const confirm=await fetch('http://127.0.0.1:'+port+'/mock-payos/confirm',{method:'POST',body:'orderCode='+orderCode,redirect:'manual'});
   assert.equal(confirm.status,303);
   const status=await api('/api/order-status?orderCode='+orderCode);
   const {ticket}=await status.json();

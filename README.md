@@ -1,6 +1,6 @@
-# Jiyu — Thanh toán payOS & Bảo vệ file mod
+# Jiyu — Thanh toán trực tiếp trên Windows
 
-Hệ thống đã được tùy biến để bán bản mod **Attack on Titan 3 Việt hóa** qua cổng **payOS**, kết hợp nhiều lớp bảo vệ chống chia sẻ link và truy vết phát tán file.
+Xem [hướng dẫn đối chiếu tiền và bảo mật](THANH_TOAN_LOCAL.md) trước khi mở thanh toán. Chế độ `PAYMENT_MODE=local` hỗ trợ VietQR cho KienlongBank và Techcombank, nhận qua QR hoặc số ví MoMo, đối chiếu báo có từ tệp và gửi email. Đơn chờ đến khi máy nhận dữ liệu hợp lệ hoặc chủ shop kiểm tra rồi xác nhận. Không có kết nối trực tiếp tới tài khoản ngân hàng chỉ bằng số tài khoản.
 
 ## Triển khai jiyuu.io.vn
 
@@ -28,7 +28,7 @@ npm.cmd run deploy
 
 ### Cập nhật website qua GitHub
 
-Chỉnh sửa `HTML/Jiyu.html` cho giao diện hoặc `cloudflare/worker.mjs` cho Worker, rồi đẩy mã lên nhánh `main` hoặc hợp nhất pull request vào nhánh này. Tệp `index.html` ở gốc chỉ là thông báo hỗ trợ của GitHub Pages. Cloudflare phục vụ `dist/index.html` do `tools/build_site.py` tạo ra.
+Chỉnh sửa các tệp trong `giao_dien/` cho giao diện hoặc `cloudflare/worker.mjs` cho Worker, rồi đẩy mã lên nhánh `main` hoặc hợp nhất pull request vào nhánh này. Tệp `index.html` ở gốc chỉ là thông báo hỗ trợ của GitHub Pages. Cloudflare phục vụ `dist/index.html` do `tools/build_site.py` tạo ra.
 
 [Deploy Jiyuu to Cloudflare](https://github.com/bodoimixi98-byte/jiyuu-website/actions/workflows/deploy-cloudflare.yml) kiểm thử, đóng gói và triển khai phiên bản Worker kèm tài sản tĩnh. Bước cuối kiểm tra mã commit trên trang chủ. Nếu kiểm thử thất bại, phiên bản cũ tiếp tục phục vụ. Nếu chỉ bước xác minh trang chủ thất bại, kiểm tra phiên bản ở Cloudflare trước khi chạy lại. Có thể chạy thủ công bằng **Run workflow** trên nhánh `main`.
 
@@ -44,18 +44,22 @@ Kiểm tra `.env` riêng trên máy, đặt `APP_BASE_URL=https://jiyuu.io.vn`, 
 python -X utf8 tools/run_tunnel.py
 ```
 
-Trên Windows, bạn cũng có thể nhấp đúp `Bat-Jiyuu.cmd` để chạy lệnh trên. Giữ cửa sổ mở. Nhấn Ctrl+C để dừng API và Tunnel. Không chạy thêm `server.py` cùng cổng. Kiểm tra [API công khai](https://jiyuu.io.vn/api/health) và [API trên máy](http://127.0.0.1:149/api/health). Khi `payosConfigured` và `modFileReady` là `true`, `payosMock` là `false`, hãy kiểm tra xác thực webhook trong payOS. Các cờ này chỉ kiểm tra cấu hình tại máy. Trình duyệt đặt đơn cần giữ cookie để lấy vé tải sau khi quay về từ payOS.
+Trên Windows, bạn cũng có thể nhấp đúp `Bat-Jiyuu.cmd` để chạy lệnh trên. Giữ cửa sổ mở. Nhấn Ctrl+C để dừng API và Tunnel. Không chạy thêm `server.py` cùng cổng. Kiểm tra [API công khai](https://jiyuu.io.vn/api/health) và [API trên máy](http://127.0.0.1:149/api/health). Chỉ khi dùng chế độ payOS, nếu `payosConfigured` và `modFileReady` là `true`, `payosMock` là `false`, hãy kiểm tra xác thực webhook trong payOS. Các cờ này chỉ kiểm tra cấu hình tại máy. Với chế độ local, kiểm tra `paymentMethods` và `modFileReady`. Trình duyệt đặt đơn cần giữ cookie để xem lại thông tin và nhận vé tải.
 
 ### Kiểm thử không tạo giao dịch thật
 
 ```powershell
 python -X utf8 -m unittest discover -s tests -v
 npm.cmd test
-# Dừng server và Tunnel trước khi kiểm thử tích hợp trên cổng 149
+# Kiểm thử tích hợp dùng máy chủ tạm trên cổng riêng
 npm.cmd run test:integration
 ```
 
-## 1. Cấu trúc tệp
+## Thông tin chế độ cũ PAYMENT_MODE=payos
+
+Các bước cấu hình khóa và webhook dưới đây chỉ áp dụng nếu bạn chủ động dùng lại payOS.
+
+### 1. Cấu trúc tệp
 - [HTML/Jiyu.html](HTML/Jiyu.html) bật biểu mẫu payOS khi API sẵn sàng. Khi thiếu khóa hoặc mất kết nối, khách có thể mua qua Facebook hoặc Zalo.
 - [server.py](server.py): Máy chủ Python thuần (không cần cài thêm thư viện ngoài) xử lý tạo đơn payOS, nhận webhook, kiểm tra trạng thái đơn và phát file mod có watermark.
 - [payos_core.py](payos_core.py): Xử lý chữ ký HMAC-SHA256 chuẩn payOS v2, lưu đơn SQLite, khóa trình duyệt tải lần đầu, nhúng watermark 3 lớp vào file `.zip` và gửi email SMTP (tùy chọn).

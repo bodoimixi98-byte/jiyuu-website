@@ -27,8 +27,7 @@ def main() -> int:
         if not installed:
             sys.exit("Không tìm thấy cloudflared. Xem README.md.")
         exe = Path(installed)
-    if not cfg.payos_configured:
-        print("Đang dùng chế độ liên hệ. Kiểm tra khóa payOS trong .env trước khi nhận đơn.")
+    print("Kênh thanh toán:", ", ".join(cfg.payment_methods) or "Chỉ liên hệ")
     token_file = local / "tunnel-token.txt"
     cmd = [str(exe), "tunnel", "--no-autoupdate", "run"]
     # Pass only the connector credential to cloudflared, never the application's .env.
@@ -44,7 +43,9 @@ def main() -> int:
             sys.exit("Cần phần token ở cuối lệnh Cloudflare, không dán cả lệnh.")
         env["TUNNEL_TOKEN"] = token
 
-    with ThreadingHTTPServer(("127.0.0.1", cfg.port), make_handler(JiyuApp(cfg))) as httpd:
+    app = JiyuApp(cfg)
+    with ThreadingHTTPServer(("127.0.0.1", cfg.port), make_handler(app)) as httpd:
+        stop = app.start_reconciliation()
         print("API http://127.0.0.1:149/api/health · Nhấn Ctrl+C để dừng cả hai tiến trình.")
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
@@ -57,6 +58,7 @@ def main() -> int:
                         tunnel.terminate()
                     return 0
         finally:
+            stop.set()
             httpd.shutdown()
             thread.join()
 

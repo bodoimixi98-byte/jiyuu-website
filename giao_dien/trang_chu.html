@@ -102,17 +102,20 @@
   <p id="notice-desc">Đang lấy thông tin thanh toán.</p>
   <p class="fine" id="notice-meta" style="text-align:left;margin:0 0 14px"></p>
   <div id="transfer-info" hidden>
-    <img id="transfer-qr" width="184" height="184" alt="VietQR chuyển khoản cho đơn hàng này" hidden>
-    <dl class="transfer-fields">
-      <div><dt>Người nhận</dt><dd id="transfer-holder"></dd></div>
-      <div><dt id="transfer-account-label">Số tài khoản</dt>
-        <dd><span id="transfer-account"></span><button type="button" data-copy="account" aria-label="Sao chép số nhận tiền">Sao chép</button></dd></div>
-      <div><dt>Số tiền</dt>
-        <dd><span id="transfer-amount"></span><button type="button" data-copy="amount" aria-label="Sao chép số tiền">Sao chép</button></dd></div>
-      <div><dt>Nội dung chuyển tiền</dt>
-        <dd><span id="transfer-memo"></span><button type="button" data-copy="memo" aria-label="Sao chép nội dung">Sao chép</button></dd></div>
-    </dl>
-    <p class="fine">Kiểm tra tên người nhận trong ứng dụng và giữ nguyên nội dung. Nếu đã chuyển, vui lòng chờ đối chiếu. Không chuyển lại hoặc gửi OTP.</p>
+    <div class="transfer-grid">
+      <img id="transfer-qr" width="260" height="260" alt="Mã QR nhận tiền" hidden>
+      <dl class="transfer-fields">
+        <div><dt>Chủ tài khoản</dt><dd id="transfer-holder"></dd></div>
+        <div><dt id="transfer-account-label">Số tài khoản</dt>
+          <dd><span id="transfer-account"></span><button type="button" data-copy="account" aria-label="Sao chép số nhận tiền">Sao chép</button></dd>
+          <dd id="transfer-suffix" hidden></dd></div>
+        <div><dt>Mã đơn hàng</dt>
+          <dd><span id="transfer-memo"></span><button type="button" data-copy="memo" aria-label="Sao chép mã đơn hàng">Sao chép</button></dd></div>
+        <div><dt>Số tiền</dt>
+          <dd><span id="transfer-amount"></span><button type="button" data-copy="amount" aria-label="Sao chép số tiền">Sao chép</button></dd></div>
+      </dl>
+    </div>
+    <p class="fine">Kiểm tra tên người nhận trước khi chuyển. Nếu đã chuyển tiền, hãy chờ Jiyu đối chiếu và đừng chuyển lại.</p>
   </div>
   <button type="button" class="btn secondary full" id="notice-refresh" hidden>Kiểm tra thanh toán</button>
   <button type="button" class="btn primary full" id="download" hidden>Tải xuống Mod Việt Hóa (.zip)</button>
@@ -261,7 +264,7 @@ downloadBtn.onclick = downloadFileWithTicket;
 
 function showTransfer(data) {
   const info = data.transfer;
-  $('#notice-meta').textContent = `Đơn #${data.orderCode} · ${data.productName}`;
+  $('#notice-meta').textContent = info ? data.productName : `Đơn #${data.orderCode} · ${data.productName}`;
   if (!info) {
     $('#notice-title').textContent = 'Tạm dừng chuyển tiền';
     $('#notice-desc').textContent = 'Thông tin nhận tiền đã thay đổi. Vui lòng liên hệ Jiyu kèm mã đơn.';
@@ -269,13 +272,19 @@ function showTransfer(data) {
   }
   $('#transfer-info').hidden = false;
   $('#notice-title').textContent = 'Chuyển tiền qua ' + info.provider;
-  $('#notice-desc').textContent = 'Đang chờ đối chiếu. Giữ trang này để xem kết quả hoặc mở lại trên cùng trình duyệt.';
+  $('#notice-desc').textContent = info.staticQr
+    ? 'Quét mã QR, nhập số tiền và dán mã đơn hàng vào nội dung chuyển tiền.'
+    : 'Kiểm tra số tiền và dùng mã đơn hàng làm nội dung chuyển tiền.';
   const qr = $('#transfer-qr');
   qr.hidden = !info.qr;
+  qr.alt = 'Mã QR nhận tiền qua ' + info.provider;
   if (info.qr && qr.src !== info.qr) qr.src = info.qr;
   $('#transfer-holder').textContent = info.holder;
   $('#transfer-account-label').textContent = data.paymentMethod === 'momo_wallet' ? 'Số ví MoMo' : 'Số tài khoản';
   $('#transfer-account').textContent = info.account;
+  const suffix = $('#transfer-suffix');
+  suffix.hidden = data.paymentMethod !== 'momo_wallet' || !info.qrSuffix;
+  suffix.textContent = suffix.hidden ? '' : 'Tài khoản nhận qua QR có đuôi ' + info.qrSuffix;
   $('#transfer-amount').textContent = formatVnd(data.amount);
   $('#transfer-memo').textContent = info.memo;
   const values = { account: info.account, amount: String(data.amount), memo: info.memo };

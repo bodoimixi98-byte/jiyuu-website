@@ -74,10 +74,13 @@ class OrderStore:
                 ("user_id", "INTEGER"), ("product_id", "TEXT NOT NULL DEFAULT 'aot3-mod'"),
                 ("product_name", "TEXT NOT NULL DEFAULT ''"), ("items_json", "TEXT NOT NULL DEFAULT '[]'"),
                 ("from_cart", "INTEGER NOT NULL DEFAULT 0"), ("contact_info", "TEXT NOT NULL DEFAULT ''"),
+                ("payment_method", "TEXT NOT NULL DEFAULT 'payos'"),
+                ("transfer_id", "TEXT"), ("recipient_account", "TEXT"),
             ):
                 if name not in cols:
                     conn.execute(f"ALTER TABLE orders ADD COLUMN {name} {col_def}")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id, created_at DESC)")
+            conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_transfer ON orders(payment_method, transfer_id)")
 
     # --- 1. Quản lý Tài khoản (users) ---
     def create_user(self, username: str, email: str, password_hash: str) -> dict[str, Any]:
@@ -168,17 +171,19 @@ class OrderStore:
     def create_order(
         self, order_code: int, email: str, amount: int, product_id: str = "aot3-mod",
         product_name: str = "", contact_info: str = "", user_id: int | None = None,
-        items_json: str = "[]", from_cart: bool = False,
+        items_json: str = "[]", from_cart: bool = False, payment_method: str = "payos",
+        payment_link_id: str | None = None, recipient_account: str | None = None,
     ) -> None:
         with self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO orders (
                     order_code, user_id, email, amount, product_id, product_name,
-                    items_json, from_cart, contact_info, status, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)
+                    items_json, from_cart, contact_info, status, created_at, payment_method, payment_link_id, recipient_account
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?)
                 """,
-                (order_code, user_id, email, amount, product_id, product_name, items_json, int(from_cart), contact_info, int(time.time())),
+                (order_code, user_id, email, amount, product_id, product_name, items_json, int(from_cart),
+                 contact_info, int(time.time()), payment_method, payment_link_id, recipient_account),
             )
 
     def attach_payment_link(self, order_code: int, payment_link_id: str, checkout_url: str) -> None:
@@ -209,21 +214,47 @@ class OrderStore:
             ).fetchall()
             return [dict(r) for r in rows]
 
-    def mark_paid(self, order_code: int, cfg: Config) -> tuple[dict[str, Any], bool]:
+    def mark_paid(
+        self, order_code: int, cfg: Config, *, method: str = "payos",
+        transfer_id: str | None = None, credited_account: str | None = None,
+        received_amount: int | None = None, booked_at: int | None = None,
+    ) -> tuple[dict[str, Any], bool]:
         """Đánh dấu đơn đã thanh toán, sinh vé tải + watermark và tự xóa món đã mua khỏi giỏ hàng."""
         now = int(time.time())
         with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row = conn.execute("SELECT * FROM orders WHERE order_code = ?", (order_code,)).fetchone()
             if not row:
                 raise KeyError(f"Không tìm thấy đơn hàng {order_code}")
             order = dict(row)
-            if order["status"] == "PAID" and order["ticket_token"]:
+            if method != order["payment_method"]:
+                raise ValueError("Kênh thanh toán không khớp với đơn hàng.")
+            if method in ("klb", "tcb", "momo_wallet"):
+                if (not transfer_id or not credited_account or credited_account != order["recipient_account"]
+                        or received_amount != order["amount"] or booked_at is None
+                        or not order["created_at"] <= booked_at <= now):
+                    raise ValueError("Giao dịch không khớp với đơn hàng.")
+                if order["transfer_id"] and order["transfer_id"] != transfer_id:
+                    raise ValueError("Đơn đã thanh toán bằng một giao dịch khác.")
+            elif method == "momo":
+                if not transfer_id:
+                    raise ValueError("Thiếu mã giao dịch MoMo.")
+                if order["transfer_id"] and order["transfer_id"] != transfer_id:
+                    raise ValueError("Mã giao dịch không khớp.")
+            elif method != "payos":
+                raise ValueError("Kênh thanh toán không hợp lệ.")
+            if order["status"] != "PENDING":
                 return order, False
+            if transfer_id and conn.execute(
+                "SELECT 1 FROM orders WHERE payment_method=? AND transfer_id=?", (method, transfer_id)
+            ).fetchone():
+                raise ValueError("Mã giao dịch đã được dùng cho một đơn khác.")
             wm_id = make_watermark_id(order_code, order["email"], order["created_at"], cfg.watermark_secret)
             ticket = sign_download_ticket(order_code, wm_id, cfg.app_secret)
             conn.execute(
-                "UPDATE orders SET status='PAID', watermark_id=?, ticket_token=?, paid_at=?, expires_at=? WHERE order_code=?",
-                (wm_id, ticket, now, now + cfg.download_ttl_hours * 3600, order_code),
+                """UPDATE orders SET status='PAID', watermark_id=?, ticket_token=?, paid_at=?,
+                   expires_at=?, transfer_id=? WHERE order_code=?""",
+                (wm_id, ticket, now, now + cfg.download_ttl_hours * 3600, transfer_id, order_code),
             )
             if order.get("from_cart") and order.get("user_id"):
                 try:

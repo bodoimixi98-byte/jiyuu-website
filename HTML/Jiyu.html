@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080f12">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-H+uDyVp3VeEyzGTZ1C0V88mEqcXUxutfI+6SRXMub+A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-xEs9+jcb+NswUa8KQwQPouCXY6+KHFGUMY7LSysmn9c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Mod Việt Hóa Attack on Titan 3 (PC) — Jiyu</title>
 <meta name="description" content="Cửa hàng Jiyu: Mod Việt Hóa Attack on Titan 3 (PC) và Tài khoản AI Pro chính chủ. Chọn phương thức thanh toán và theo dõi đơn hàng tại Jiyu.">
   <link rel="canonical" href="https://jiyuu.io.vn/">
@@ -565,15 +565,30 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .co-badge { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: #103e37; color: var(--jade); font-size: .74rem; font-weight: 700; }
 .co-method-desc { display: block; margin: 8px 0 0 27px; font-size: .85rem; font-weight: 400; color: #b8d0cd; }
 .co-method-head input, .co-badge { flex: none; }
-#transfer-qr { display: block; margin: 12px auto; border-radius: 9px; image-rendering: pixelated; }
+#notice:has(#transfer-info:not([hidden])) { width: min(94vw, 706px); }
+#notice:has(#transfer-info:not([hidden])) h2 { margin-bottom: 8px; }
+#notice:has(#transfer-info:not([hidden])) #notice-desc { margin-bottom: 4px; }
+.transfer-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(292px, 1fr); gap: 22px; align-items: center; }
+#transfer-qr { display: block; width: min(100%, 268px); height: auto; margin: auto; border-radius: 12px; image-rendering: pixelated; }
+#transfer-qr[hidden] + .transfer-fields { grid-column: 1 / -1; }
 .transfer-fields { border: 1px solid var(--vien-ngoc); padding: 2px 16px; border-radius: 14px; background: #08191b; }
 .transfer-fields > div { padding: 7px 0; }
 .transfer-fields > div + div { border-top: 1px solid var(--line); }
 .transfer-fields dt { font-size: .82rem; color: var(--muted); }
 .transfer-fields dd { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .transfer-fields button { color: var(--jade); font-size: .83rem; padding: 5px 0; }
+.transfer-fields button:hover { text-decoration: underline; }
+#transfer-suffix { font-size: .8rem; font-weight: 400; color: var(--muted); }
+#transfer-memo { font-size: .95rem; }
 #transfer-amount { color: var(--jade); font-size: 1.26rem; }
 #transfer-info .fine { margin: 14px 0; text-align: left; }
+#notice-status:empty { display: none; }
+@media (max-width: 600px) {
+  #notice:has(#transfer-info:not([hidden])) { max-width: 432px; padding: 18px; }
+  .transfer-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #transfer-qr { width: min(100%, 218px); }
+  .transfer-fields > div { padding: 5px 0; }
+}
 #notice, #notice-refresh, #co-submit, #cart-pay-btn { overflow-wrap: anywhere; white-space: normal; }
 .co-direct-box { display: grid; gap: 12px; }
 .co-trust { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
@@ -850,7 +865,7 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
     <aside class="jade-card pd-card">
       <h2 class="jade-heading">Quyền lợi &amp; Cam kết Jiyu</h2>
       <ul class="pd-perks" id="pd-perks">
-        <li><svg><use href="#check"/></svg><span>Thanh toán VietQR payOS tự động 24/7, xác nhận trong vài giây.</span></li>
+        <li><svg><use href="#check"/></svg><span>Thanh toán bằng QR ngân hàng hoặc MoMo. Jiyu xác nhận sau khi đối chiếu tiền vào.</span></li>
         <li><svg><use href="#mail"/></svg><span>Tự động gửi thông tin đơn hàng &amp; link tải về email cá nhân.</span></li>
         <li><svg><use href="#lock"/></svg><span>Bảo hành &amp; hỗ trợ trực tiếp 1-1 qua Zalo 0777 921 538 / Facebook.</span></li>
       </ul>
@@ -961,17 +976,20 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
   <p id="notice-desc">Đang lấy thông tin thanh toán.</p>
   <p class="fine" id="notice-meta" style="text-align:left;margin:0 0 14px"></p>
   <div id="transfer-info" hidden>
-    <img id="transfer-qr" width="184" height="184" alt="VietQR chuyển khoản cho đơn hàng này" hidden>
-    <dl class="transfer-fields">
-      <div><dt>Người nhận</dt><dd id="transfer-holder"></dd></div>
-      <div><dt id="transfer-account-label">Số tài khoản</dt>
-        <dd><span id="transfer-account"></span><button type="button" data-copy="account" aria-label="Sao chép số nhận tiền">Sao chép</button></dd></div>
-      <div><dt>Số tiền</dt>
-        <dd><span id="transfer-amount"></span><button type="button" data-copy="amount" aria-label="Sao chép số tiền">Sao chép</button></dd></div>
-      <div><dt>Nội dung chuyển tiền</dt>
-        <dd><span id="transfer-memo"></span><button type="button" data-copy="memo" aria-label="Sao chép nội dung">Sao chép</button></dd></div>
-    </dl>
-    <p class="fine">Kiểm tra tên người nhận trong ứng dụng và giữ nguyên nội dung. Nếu đã chuyển, vui lòng chờ đối chiếu. Không chuyển lại hoặc gửi OTP.</p>
+    <div class="transfer-grid">
+      <img id="transfer-qr" width="260" height="260" alt="Mã QR nhận tiền" hidden>
+      <dl class="transfer-fields">
+        <div><dt>Chủ tài khoản</dt><dd id="transfer-holder"></dd></div>
+        <div><dt id="transfer-account-label">Số tài khoản</dt>
+          <dd><span id="transfer-account"></span><button type="button" data-copy="account" aria-label="Sao chép số nhận tiền">Sao chép</button></dd>
+          <dd id="transfer-suffix" hidden></dd></div>
+        <div><dt>Mã đơn hàng</dt>
+          <dd><span id="transfer-memo"></span><button type="button" data-copy="memo" aria-label="Sao chép mã đơn hàng">Sao chép</button></dd></div>
+        <div><dt>Số tiền</dt>
+          <dd><span id="transfer-amount"></span><button type="button" data-copy="amount" aria-label="Sao chép số tiền">Sao chép</button></dd></div>
+      </dl>
+    </div>
+    <p class="fine">Kiểm tra tên người nhận trước khi chuyển. Nếu đã chuyển tiền, hãy chờ Jiyu đối chiếu và đừng chuyển lại.</p>
   </div>
   <button type="button" class="btn secondary full" id="notice-refresh" hidden>Kiểm tra thanh toán</button>
   <button type="button" class="btn primary full" id="download" hidden>Tải xuống Mod Việt Hóa (.zip)</button>
@@ -1171,7 +1189,7 @@ const localMethods = ['klb', 'tcb', 'momo_wallet'];
 const paymentOptions = {
   klb: ['KienlongBank', 'Quét VietQR hoặc sao chép thông tin để chuyển khoản trực tiếp.'],
   tcb: ['Techcombank', 'Quét VietQR hoặc sao chép thông tin để chuyển khoản trực tiếp.'],
-  momo_wallet: ['Ví MoMo', 'Chuyển tới số ví và ghi đúng mã đơn trong lời nhắn.'],
+  momo_wallet: ['Ví MoMo', 'Quét mã QR hoặc chuyển tới số ví và ghi đúng mã đơn trong lời nhắn.'],
   momo: ['Ví MoMo', 'Mở trang thanh toán MoMo để quét mã QR hoặc thanh toán bằng ví.'],
   payos: ['Ngân hàng qua payOS', 'Quét VietQR trên trang payOS. Hệ thống tự động kiểm tra giao dịch.']
 };
@@ -1214,7 +1232,7 @@ async function setupPaymentMethods() {
     return `<label class="co-method" id="co-method-${key}">
       <span class="co-method-head">
         <input type="radio" name="co_method" value="${key}">
-        <span>${title}</span><span class="co-badge">${localMethods.includes(key) ? (key === 'momo_wallet' ? 'Số ví' : 'VietQR') : 'Tự động'}</span>
+        <span>${title}</span><span class="co-badge">${localMethods.includes(key) ? (key === 'momo_wallet' ? 'QR MoMo' : 'VietQR') : 'Tự động'}</span>
       </span>
       <span class="co-method-desc">${description}</span>
     </label>`;
@@ -1572,7 +1590,7 @@ downloadBtn.onclick = downloadFileWithTicket;
 
 function showTransfer(data) {
   const info = data.transfer;
-  $('#notice-meta').textContent = `Đơn #${data.orderCode} · ${data.productName}`;
+  $('#notice-meta').textContent = info ? data.productName : `Đơn #${data.orderCode} · ${data.productName}`;
   if (!info) {
     $('#notice-title').textContent = 'Tạm dừng chuyển tiền';
     $('#notice-desc').textContent = 'Thông tin nhận tiền đã thay đổi. Vui lòng liên hệ Jiyu kèm mã đơn.';
@@ -1580,13 +1598,19 @@ function showTransfer(data) {
   }
   $('#transfer-info').hidden = false;
   $('#notice-title').textContent = 'Chuyển tiền qua ' + info.provider;
-  $('#notice-desc').textContent = 'Đang chờ đối chiếu. Giữ trang này để xem kết quả hoặc mở lại trên cùng trình duyệt.';
+  $('#notice-desc').textContent = info.staticQr
+    ? 'Quét mã QR, nhập số tiền và dán mã đơn hàng vào nội dung chuyển tiền.'
+    : 'Kiểm tra số tiền và dùng mã đơn hàng làm nội dung chuyển tiền.';
   const qr = $('#transfer-qr');
   qr.hidden = !info.qr;
+  qr.alt = 'Mã QR nhận tiền qua ' + info.provider;
   if (info.qr && qr.src !== info.qr) qr.src = info.qr;
   $('#transfer-holder').textContent = info.holder;
   $('#transfer-account-label').textContent = data.paymentMethod === 'momo_wallet' ? 'Số ví MoMo' : 'Số tài khoản';
   $('#transfer-account').textContent = info.account;
+  const suffix = $('#transfer-suffix');
+  suffix.hidden = data.paymentMethod !== 'momo_wallet' || !info.qrSuffix;
+  suffix.textContent = suffix.hidden ? '' : 'Tài khoản nhận qua QR có đuôi ' + info.qrSuffix;
   $('#transfer-amount').textContent = formatVnd(data.amount);
   $('#transfer-memo').textContent = info.memo;
   const values = { account: info.account, amount: String(data.amount), memo: info.memo };

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080f12">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-TsIbGbNyB1Hk3Fx2RrNGU/Opc+V0Stckwwk+Y4f84Wo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-443rx/La/H9JGScD6BQ7UAeRGb0zcYaJ8MTy0kZGRfE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Đăng nhập &amp; Tài khoản Jiyu — Jiyu</title>
 <meta name="description" content="Đăng nhập hoặc tạo tài khoản Jiyu để lưu giỏ hàng, thanh toán nhiều sản phẩm và xem lại lịch sử giao dịch cùng liên kết tải Mod.">
   <link rel="canonical" href="https://jiyuu.io.vn/dang-nhap.html">
@@ -564,15 +564,30 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .co-badge { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: #103e37; color: var(--jade); font-size: .74rem; font-weight: 700; }
 .co-method-desc { display: block; margin: 8px 0 0 27px; font-size: .85rem; font-weight: 400; color: #b8d0cd; }
 .co-method-head input, .co-badge { flex: none; }
-#transfer-qr { display: block; margin: 12px auto; border-radius: 9px; image-rendering: pixelated; }
+#notice:has(#transfer-info:not([hidden])) { width: min(94vw, 706px); }
+#notice:has(#transfer-info:not([hidden])) h2 { margin-bottom: 8px; }
+#notice:has(#transfer-info:not([hidden])) #notice-desc { margin-bottom: 4px; }
+.transfer-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(292px, 1fr); gap: 22px; align-items: center; }
+#transfer-qr { display: block; width: min(100%, 268px); height: auto; margin: auto; border-radius: 12px; image-rendering: pixelated; }
+#transfer-qr[hidden] + .transfer-fields { grid-column: 1 / -1; }
 .transfer-fields { border: 1px solid var(--vien-ngoc); padding: 2px 16px; border-radius: 14px; background: #08191b; }
 .transfer-fields > div { padding: 7px 0; }
 .transfer-fields > div + div { border-top: 1px solid var(--line); }
 .transfer-fields dt { font-size: .82rem; color: var(--muted); }
 .transfer-fields dd { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .transfer-fields button { color: var(--jade); font-size: .83rem; padding: 5px 0; }
+.transfer-fields button:hover { text-decoration: underline; }
+#transfer-suffix { font-size: .8rem; font-weight: 400; color: var(--muted); }
+#transfer-memo { font-size: .95rem; }
 #transfer-amount { color: var(--jade); font-size: 1.26rem; }
 #transfer-info .fine { margin: 14px 0; text-align: left; }
+#notice-status:empty { display: none; }
+@media (max-width: 600px) {
+  #notice:has(#transfer-info:not([hidden])) { max-width: 432px; padding: 18px; }
+  .transfer-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #transfer-qr { width: min(100%, 218px); }
+  .transfer-fields > div { padding: 5px 0; }
+}
 #notice, #notice-refresh, #co-submit, #cart-pay-btn { overflow-wrap: anywhere; white-space: normal; }
 .co-direct-box { display: grid; gap: 12px; }
 .co-trust { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
@@ -1044,7 +1059,7 @@ const localMethods = ['klb', 'tcb', 'momo_wallet'];
 const paymentOptions = {
   klb: ['KienlongBank', 'Quét VietQR hoặc sao chép thông tin để chuyển khoản trực tiếp.'],
   tcb: ['Techcombank', 'Quét VietQR hoặc sao chép thông tin để chuyển khoản trực tiếp.'],
-  momo_wallet: ['Ví MoMo', 'Chuyển tới số ví và ghi đúng mã đơn trong lời nhắn.'],
+  momo_wallet: ['Ví MoMo', 'Quét mã QR hoặc chuyển tới số ví và ghi đúng mã đơn trong lời nhắn.'],
   momo: ['Ví MoMo', 'Mở trang thanh toán MoMo để quét mã QR hoặc thanh toán bằng ví.'],
   payos: ['Ngân hàng qua payOS', 'Quét VietQR trên trang payOS. Hệ thống tự động kiểm tra giao dịch.']
 };
@@ -1087,7 +1102,7 @@ async function setupPaymentMethods() {
     return `<label class="co-method" id="co-method-${key}">
       <span class="co-method-head">
         <input type="radio" name="co_method" value="${key}">
-        <span>${title}</span><span class="co-badge">${localMethods.includes(key) ? (key === 'momo_wallet' ? 'Số ví' : 'VietQR') : 'Tự động'}</span>
+        <span>${title}</span><span class="co-badge">${localMethods.includes(key) ? (key === 'momo_wallet' ? 'QR MoMo' : 'VietQR') : 'Tự động'}</span>
       </span>
       <span class="co-method-desc">${description}</span>
     </label>`;

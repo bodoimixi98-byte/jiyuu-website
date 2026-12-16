@@ -153,7 +153,7 @@ const localMethods = ['klb', 'tcb', 'momo_wallet'];
 const paymentOptions = {
   klb: ['KienlongBank', 'Quét VietQR hoặc sao chép thông tin để chuyển khoản trực tiếp.'],
   tcb: ['Techcombank', 'Quét VietQR hoặc sao chép thông tin để chuyển khoản trực tiếp.'],
-  momo_wallet: ['Ví MoMo', 'Chuyển tới số ví và ghi đúng mã đơn trong lời nhắn.'],
+  momo_wallet: ['Ví MoMo', 'Quét mã QR hoặc chuyển tới số ví và ghi đúng mã đơn trong lời nhắn.'],
   momo: ['Ví MoMo', 'Mở trang thanh toán MoMo để quét mã QR hoặc thanh toán bằng ví.'],
   payos: ['Ngân hàng qua payOS', 'Quét VietQR trên trang payOS. Hệ thống tự động kiểm tra giao dịch.']
 };
@@ -196,7 +196,7 @@ async function setupPaymentMethods() {
     return `<label class="co-method" id="co-method-${key}">
       <span class="co-method-head">
         <input type="radio" name="co_method" value="${key}">
-        <span>${title}</span><span class="co-badge">${localMethods.includes(key) ? (key === 'momo_wallet' ? 'Số ví' : 'VietQR') : 'Tự động'}</span>
+        <span>${title}</span><span class="co-badge">${localMethods.includes(key) ? (key === 'momo_wallet' ? 'QR MoMo' : 'VietQR') : 'Tự động'}</span>
       </span>
       <span class="co-method-desc">${description}</span>
     </label>`;

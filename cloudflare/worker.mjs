@@ -3,6 +3,7 @@ const api = new Map([
   ['/api/order-status', 'GET'],
   ['/api/checkout', 'POST'],
   ['/api/payos-webhook', 'POST'],
+  ['/api/momo-ipn', 'POST'],
   ['/api/download', 'POST'],
   ['/api/auth/me', 'GET'],
   ['/api/auth/login', 'POST'],
@@ -46,12 +47,24 @@ export default {
       return Response.redirect(url.toString(), 308);
     }
     if (!url.pathname.startsWith('/api/')) {
-      return env.ASSETS.fetch(request);
+      const asset = await env.ASSETS.fetch(request);
+      const result = new Response(asset.body, asset);
+      result.headers.set('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
+      result.headers.set('X-Frame-Options', 'DENY');
+      result.headers.set('X-Content-Type-Options', 'nosniff');
+      result.headers.set('Referrer-Policy', 'no-referrer');
+      return result;
     }
     if (!local && url.hostname !== 'jiyuu.io.vn') return error(404, 'Không tìm thấy.');
     const method = api.get(url.pathname);
     if (!method) return error(404, 'Không tìm thấy.');
     if (request.method !== method) return error(405, 'Phương thức không hợp lệ.');
+    if (method === 'POST' && !['/api/payos-webhook', '/api/momo-ipn'].includes(url.pathname)) {
+      const origin = request.headers.get('origin');
+      if ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site') {
+        return error(403, 'Nguồn yêu cầu không hợp lệ.');
+      }
+    }
 
     const headers = new Headers();
     for (const name of ['content-type', 'user-agent']) {
@@ -61,6 +74,7 @@ export default {
       .filter(value => /^jiyu_(?:(?:order|dl)_\d{1,15}=[a-f0-9]{48,64}|session=\d{1,10}\.\d{1,12}\.[a-f0-9]{64})$/.test(value));
     if (cookies.length) headers.set('cookie', cookies.join('; '));
     const target = new URL(url.pathname, local ? 'http://127.0.0.1:149' : 'https://api.jiyuu.io.vn');
+    if (local && env?.TEST_API_PORT) target.port = env.TEST_API_PORT;
     if (url.pathname === '/api/order-status') {
       target.searchParams.set('orderCode', url.searchParams.get('orderCode') || '');
     }

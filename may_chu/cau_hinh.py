@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
+import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 # Dấu vân tay SHA-256 của các khóa mẫu từng lộ để từ chối sử dụng nhầm khi chạy thật
@@ -58,10 +60,60 @@ class Config:
     smtp_user: str
     smtp_pass: str
     smtp_from: str
+    payment_mode: str = "payos"
+    receiver_name: str = ""
+    klb_account: str = ""
+    tcb_account: str = ""
+    momo_phone: str = ""
+    local_qr: dict[str, str] = field(default_factory=dict, repr=False)
+    momo_env: str = "off"
+    momo_partner_code: str = ""
+    momo_access_key: str = ""
+    momo_secret_key: str = ""
+
+    @property
+    def momo_configured(self) -> bool:
+        return self.momo_env in ("test", "production") and all(
+            value and not value.lower().startswith(("your_", "change-me"))
+            for value in (self.momo_partner_code, self.momo_access_key, self.momo_secret_key)
+        )
+
+    @property
+    def payment_methods(self) -> list[str]:
+        if self.payment_mode == "local":
+            methods = [key for key in ("klb", "tcb") if self.recipient(key)]
+            if self.momo_configured:
+                methods.append("momo")
+            elif self.momo_env == "off" and self.recipient("momo_wallet"):
+                methods.append("momo_wallet")
+            return methods
+        return ["payos"] if self.payment_mode == "payos" and self.payos_configured else []
+
+    @property
+    def credit_dir(self) -> Path:
+        return self.db_path.parent / "giao-dich"
+
+    def recipient(self, method: str) -> dict[str, str] | None:
+        """Chỉ cung cấp thông tin tài khoản nhận tiền sau khi khách đặt đơn."""
+        if self.payment_mode != "local" or not self.receiver_name:
+            return None
+        channels = {
+            "klb": ("KienlongBank", self.klb_account, "970452"),
+            "tcb": ("Techcombank", self.tcb_account, "970407"),
+            "momo_wallet": ("MoMo", self.momo_phone, ""),
+        }
+        if method not in channels:
+            return None
+        provider, account, bank_bin = channels[method]
+        if not re.fullmatch(r"[0-9]{4,25}" if bank_bin else r"0[35789][0-9]{8}", account):
+            return None
+        return {"provider": provider, "account": account, "holder": self.receiver_name, "bin": bank_bin}
 
     @property
     def payos_configured(self) -> bool:
         """Kiểm tra khóa payOS đã được điền hợp lệ hay chưa."""
+        if self.payment_mode != "payos":
+            return False
         if self.payos_mock:
             return True
         core_mod = sys.modules.get("payos_core")
@@ -89,6 +141,17 @@ class Config:
         rel = lambda raw, default: (p if (p := Path(raw or default)).is_absolute() else (root / p).resolve())
         port = int(os.environ.get("PORT", "8000"))
         app_secret = os.environ.get("APP_SECRET") or "dev-insecure-app-secret-change-me"
+        qr_digest = os.environ.get("LOCAL_QR_SHA256", "").strip()
+        qr_data = {}
+        if qr_digest and os.environ.get("PAYMENT_MODE", "").strip().lower() == "local":
+            raw = (root / ".local/qr-jiyu.json").read_bytes()
+            if hashlib.sha256(raw).hexdigest() != qr_digest:
+                raise ValueError("Tệp mã QR đã thay đổi. Hãy kiểm tra lại trước khi nhận tiền.")
+            qr_data = json.loads(raw)
+            if not isinstance(qr_data, dict) or not qr_data or not all(
+                isinstance(item, str) and item for item in qr_data.values()
+            ):
+                raise ValueError("Thiếu dữ liệu VietQR trong tệp cấu hình.")
         return cls(
             base_dir=root,
             port=port,
@@ -111,4 +174,14 @@ class Config:
             smtp_user=os.environ.get("SMTP_USER", "").strip(),
             smtp_pass=os.environ.get("SMTP_PASS", "").strip(),
             smtp_from=os.environ.get("SMTP_FROM", "Jiyu <no-reply@example.com>").strip(),
+            payment_mode=os.environ.get("PAYMENT_MODE", "payos").strip().lower(),
+            receiver_name=os.environ.get("RECEIVER_NAME", "").strip(),
+            klb_account=os.environ.get("KLB_ACCOUNT", "").strip(),
+            tcb_account=os.environ.get("TCB_ACCOUNT", "").strip(),
+            momo_phone=os.environ.get("MOMO_PHONE", "").strip(),
+            local_qr=qr_data,
+            momo_env=os.environ.get("MOMO_ENV", "off").strip().lower(),
+            momo_partner_code=os.environ.get("MOMO_PARTNER_CODE", "").strip(),
+            momo_access_key=os.environ.get("MOMO_ACCESS_KEY", "").strip(),
+            momo_secret_key=os.environ.get("MOMO_SECRET_KEY", "").strip(),
         )

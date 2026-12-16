@@ -8,6 +8,7 @@ import io
 import json
 import re
 import secrets
+import threading
 import time
 import zipfile
 from pathlib import Path
@@ -44,13 +45,35 @@ def validate_username(username: str) -> str:
 
 
 # --- 2. Mật khẩu & phiên đăng nhập (Session cookie) ---
+class RequestLimits:
+    """Giới hạn ngắn hạn trong một tiến trình, không lưu địa chỉ đăng nhập ra tệp."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._counts: dict[tuple[str, str], int] = {}
+        self._window = -1
+
+    def allow(self, action: str, identity: str, limit: int) -> bool:
+        with self._lock:
+            window = int(time.monotonic() // 60)
+            if window != self._window:
+                self._window = window
+                self._counts.clear()
+            key = (action, identity)
+            count = self._counts.get(key, 0)
+            if count >= limit or (not count and len(self._counts) >= 20000):
+                return False
+            self._counts[key] = count + 1
+            return True
+
+
 def hash_password(password: str) -> str:
-    """Băm mật khẩu bằng PBKDF2-SHA256 (200.000 vòng) kèm muối ngẫu nhiên."""
-    if not isinstance(password, str) or not (6 <= len(password) <= 128):
-        raise ValueError("Mật khẩu phải từ 6 đến 128 ký tự.")
+    """Tài khoản cũ vẫn đăng nhập bằng số vòng ghi trong chuỗi băm."""
+    if not isinstance(password, str) or not (15 <= len(password) <= 128):
+        raise ValueError("Mật khẩu phải từ 15 đến 128 ký tự.")
     salt = secrets.token_bytes(16)
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 200_000)
-    return f"pbkdf2_sha256$200000${salt.hex()}${dk.hex()}"
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 600_000)
+    return f"pbkdf2_sha256$600000${salt.hex()}${dk.hex()}"
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
@@ -145,7 +168,7 @@ def build_watermarked_zip(
     }, ensure_ascii=False, indent=2).encode("utf-8")
     guide = (
         f"{product_name}\nMã định danh đơn hàng: {watermark_id}\n"
-        "Lưu ý: File mod này được cấp riêng cho đơn hàng cá nhân thông qua payOS.\n"
+        "Lưu ý: File mod này được cấp riêng cho đơn hàng cá nhân tại Jiyu.\n"
         "Vui lòng không đăng tải công khai hoặc chia sẻ lại file để tránh bị thu hồi quyền hỗ trợ & cập nhật.\n"
         f"{encode_zero_width(f'{watermark_id}:{sig[:8]}')}\n"
     ).encode("utf-8")

@@ -12,7 +12,21 @@ test('redirects www to HTTPS without losing the payOS return query', async () =>
 
 test('serves the storefront independently of the API', async () => {
   const res = await worker.fetch(request('/'), {ASSETS:{fetch: () => new Response('Jiyu')}});
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
   assert.equal(await res.text(), 'Jiyu');
+});
+
+test('rejects cross-origin forms, never accepts statements and forwards MoMo IPN to the verifier', async t => {
+  const proxy = t.mock.method(globalThis, 'fetch', async () => new Response(null, {status:204}));
+  const bad = {method:'POST', headers:{origin:'https://example.org'}, body:'{}'};
+  for (const path of ['/api/auth/login','/api/auth/logout','/api/checkout']) {
+    assert.equal((await worker.fetch(request(path, bad))).status, 403);
+  }
+  assert.equal((await worker.fetch(request('/api/credits', bad))).status, 404);
+  assert.equal(proxy.mock.calls.length, 0);
+  assert.equal((await worker.fetch(request('/api/momo-ipn', bad))).status, 204);
+  assert.equal(proxy.mock.calls[0].arguments[0].href, 'https://api.jiyuu.io.vn/api/momo-ipn');
 });
 
 test('rejects unknown routes, oversized uploads and wrong methods', async () => {

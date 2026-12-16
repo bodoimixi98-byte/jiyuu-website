@@ -6,6 +6,7 @@ import hmac
 import html
 import json
 import smtplib
+import ssl
 import sys
 import time
 import urllib.error
@@ -55,7 +56,7 @@ def sign_payos_payment_request(
 def verify_payos_webhook(body: dict[str, Any], checksum_key: str) -> dict[str, Any]:
     """Xác thực chữ ký webhook do máy chủ payOS gọi về sau khi khách chuyển khoản."""
     sig, data = body.get("signature"), body.get("data")
-    if not isinstance(sig, str) or not isinstance(data, dict):
+    if not isinstance(sig, str) or not sig.isascii() or not isinstance(data, dict):
         raise ValueError("Thiếu trường data hoặc signature trong webhook payOS.")
     if not hmac.compare_digest(hmac_hex(checksum_key, convert_obj_to_query_str(data)).lower(), sig.strip().lower()):
         raise ValueError("Chữ ký webhook payOS không hợp lệ.")
@@ -206,7 +207,7 @@ def _build_email_html(
     else:
         action_block = """
         <div style="margin:16px 0 4px;padding:14px;background:#0a1e20;border:1px solid #46edc540;border-radius:10px;font-size:13.5px;line-height:1.6;color:#d6ebe8;">
-          Jiyu đã ghi nhận thanh toán payOS thành công và sẽ gửi thông tin kích hoạt tới email này trong thời gian sớm nhất.
+          Jiyu đã nhận được tiền và sẽ gửi thông tin kích hoạt tới email này trong thời gian sớm nhất.
         </div>"""
 
     return f"""<!doctype html>
@@ -218,7 +219,7 @@ def _build_email_html(
       <td style="padding:22px 26px;background:linear-gradient(135deg,#162b2b,#0f1e21);border-bottom:1px solid #244749;">
         <div style="font-size:20px;font-weight:800;letter-spacing:-0.5px;color:#ffffff;">JIYU STORE</div>
         <div style="margin-top:10px;display:inline-block;padding:4px 10px;border-radius:99px;background:#0d3a33;border:1px solid #46edc566;color:#46edc5;font-size:12px;font-weight:700;">
-          THANH TOÁN PAYOS THÀNH CÔNG
+          THANH TOÁN THÀNH CÔNG
         </div>
         <h1 style="margin:12px 0 4px;font-size:20px;line-height:1.35;color:#f4fbf9;">Cảm ơn bạn đã đặt mua tại Jiyu!</h1>
         <p style="margin:0;font-size:14px;color:#9eb7b6;">Mã đơn hàng <strong style="color:#f4fbf9;">#{html.escape(str(order_code))}</strong> · {safe_name}</p>
@@ -297,7 +298,7 @@ def send_download_email(cfg: Config, order: dict[str, Any], base_url: str) -> bo
             f"Cảm ơn bạn đã đặt mua tại Jiyu!\n\n"
             f"Đơn hàng: #{order['order_code']}\nSản phẩm: {item_name}\nTổng thanh toán: {amt}₫\n\n"
             f"{items_block}"
-            f"Jiyu đã ghi nhận thanh toán payOS và sẽ gửi thông tin kích hoạt sớm nhất. Cần hỗ trợ nhắn Zalo 0777 921 538."
+            f"Jiyu đã nhận được tiền và sẽ gửi thông tin kích hoạt sớm nhất. Cần hỗ trợ nhắn Zalo 0777 921 538."
         )
 
     # Đính kèm phiên bản HTML tone xanh ngọc làm giao diện hiển thị chính
@@ -318,13 +319,14 @@ def send_download_email(cfg: Config, order: dict[str, Any], base_url: str) -> bo
     )
 
     # Hỗ trợ cả cổng 465 (SSL) và cổng 587 (STARTTLS)
+    context = ssl.create_default_context()
     if int(cfg.smtp_port) == 465:
-        with smtplib.SMTP_SSL(cfg.smtp_host, cfg.smtp_port, timeout=15) as s:
+        with smtplib.SMTP_SSL(cfg.smtp_host, cfg.smtp_port, timeout=15, context=context) as s:
             s.login(cfg.smtp_user, cfg.smtp_pass)
             s.send_message(msg)
     else:
         with smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=15) as s:
-            s.starttls()
+            s.starttls(context=context)
             s.login(cfg.smtp_user, cfg.smtp_pass)
             s.send_message(msg)
     return True
