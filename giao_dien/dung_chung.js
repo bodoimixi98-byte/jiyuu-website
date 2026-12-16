@@ -165,3 +165,60 @@ async function submitPayosCheckout(payload, statusEl, buttonEl, onOffline) {
     if (buttonEl) buttonEl.disabled = false;
   }
 }
+
+// --- 6. Bộ dựng thẻ sản phẩm tone xanh ngọc dùng chung (Trang chủ & Tài khoản AI) ---
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderProductCards(containerEl, products, handlers) {
+  if (!containerEl) return;
+  if (!products.length) {
+    containerEl.innerHTML = '<div class="empty-box" style="grid-column:1/-1"><p>Chưa có sản phẩm nào trong mục này.</p></div>';
+    return;
+  }
+  containerEl.innerHTML = products.map(p => {
+    const tags = Array.isArray(p.tags) ? p.tags : [];
+    const tagsHtml = tags.length
+      ? `<div class="catalog-tags">${tags.slice(0, 3).map(t => `<span class="catalog-tag">${escHtml(t)}</span>`).join('')}</div>`
+      : '';
+    const prefix = p.pricePrefix ? `<span class="price-prefix">${escHtml(p.pricePrefix)}</span>` : '';
+    const buyId = p.id === 'aot3-mod' ? ' id="buy"' : '';
+    return `
+      <article class="catalog-card">
+        <button type="button" class="catalog-trigger" data-preview="${escHtml(p.id)}">
+          <div class="catalog-thumb"><img src="${escHtml(p.image || '')}" alt="${escHtml(p.title)}" loading="lazy"></div>
+          <div class="catalog-body">
+            <h2 class="catalog-title">${escHtml(p.title)}</h2>
+            <p class="catalog-price">${prefix}<strong>${escHtml(p.price || formatVnd(p.amount))}</strong></p>
+            ${tagsHtml}
+          </div>
+        </button>
+        <div class="catalog-actions">
+          <button type="button" class="catalog-btn catalog-btn-buy"${buyId} data-buy="${escHtml(p.id)}">Mua ngay</button>
+          <button type="button" class="catalog-btn catalog-btn-cart" data-cart="${escHtml(p.id)}">+ Giỏ hàng</button>
+        </div>
+      </article>`;
+  }).join('');
+
+  containerEl.querySelectorAll('[data-preview]').forEach(btn => {
+    btn.onclick = () => {
+      const hit = products.find(x => x.id === btn.dataset.preview);
+      if (!hit) return;
+      if (handlers && handlers.onPreview) handlers.onPreview(hit);
+      else if (handlers && handlers.onBuy) handlers.onBuy(hit);
+    };
+  });
+  containerEl.querySelectorAll('[data-buy]').forEach(btn => {
+    btn.onclick = () => {
+      const hit = products.find(x => x.id === btn.dataset.buy);
+      if (hit && handlers && handlers.onBuy) handlers.onBuy(hit);
+    };
+  });
+  containerEl.querySelectorAll('[data-cart]').forEach(btn => {
+    btn.onclick = () => {
+      const hit = products.find(x => x.id === btn.dataset.cart);
+      if (hit && handlers && handlers.onCart) handlers.onCart(hit);
+    };
+  });
+}

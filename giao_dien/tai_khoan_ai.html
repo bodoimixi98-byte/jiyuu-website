@@ -5,8 +5,10 @@
 <main id="noi-dung">
   <section class="catalog wrap" id="catalog-view">
     <div class="catalog-head">
-      <h1>Tài khoản AI Pro</h1>
-      <p class="catalog-sub">Nâng cấp bản quyền chính chủ · Thanh toán VietQR payOS 24/7 · Bảo hành trọn gói.</p>
+      <div>
+        <h1>Tài khoản AI Pro</h1>
+        <p class="catalog-sub">Nâng cấp bản quyền chính chủ · Thanh toán VietQR payOS 24/7 · Bảo hành trọn gói.</p>
+      </div>
     </div>
     <p class="catalog-feedback" id="catalog-feedback" hidden></p>
     <div class="catalog-grid" id="ai-catalog-grid"></div>
@@ -17,8 +19,10 @@
 <!-- JS -->
 // Đọc danh sách gói AI Pro được nhúng từ products.json
 const PRODUCTS = (() => {
-  try { return JSON.parse($('#products-data').textContent || '[]'); }
-  catch { return []; }
+  try {
+    const all = JSON.parse($('#products-data').textContent || '[]');
+    return all.filter(p => (p.category || 'ai') === 'ai');
+  } catch { return []; }
 })();
 
 const catalogView = $('#catalog-view');
@@ -27,42 +31,12 @@ const grid = $('#ai-catalog-grid');
 const feedbackEl = $('#catalog-feedback');
 let selectedProduct = null;
 
-// --- 1. Hiển thị danh sách thẻ gói Tài khoản AI Pro ---
-function renderCatalog() {
-  if (!grid) return;
-  if (!PRODUCTS.length) {
-    grid.innerHTML = '<div class="empty-box" style="grid-column:1/-1"><p>Chưa có sản phẩm AI nào trong danh mục.</p></div>';
-    return;
-  }
-  grid.innerHTML = PRODUCTS.map(p => `
-    <article class="catalog-card">
-      <button type="button" class="catalog-trigger" data-buy="${p.id}">
-        <div class="catalog-thumb"><img src="${p.image || ''}" alt="${p.title}" loading="lazy"></div>
-        <div class="catalog-body">
-          <h2 class="catalog-title">${p.title}</h2>
-          <p class="catalog-price"><span class="price-prefix">${p.pricePrefix || 'Từ'}</span><strong>${p.price || formatVnd(p.amount)}</strong></p>
-        </div>
-      </button>
-      <div class="catalog-actions">
-        <button type="button" class="catalog-btn catalog-btn-buy" data-buy="${p.id}">Mua ngay</button>
-        <button type="button" class="catalog-btn catalog-btn-cart" data-cart="${p.id}">+ Giỏ hàng</button>
-      </div>
-    </article>
-  `).join('');
-
-  grid.querySelectorAll('[data-buy]').forEach(btn => {
-    btn.onclick = () => {
-      const hit = PRODUCTS.find(x => x.id === btn.dataset.buy);
-      if (hit) openCheckoutView(hit);
-    };
-  });
-  grid.querySelectorAll('[data-cart]').forEach(btn => {
-    btn.onclick = () => {
-      const hit = PRODUCTS.find(x => x.id === btn.dataset.cart);
-      if (hit) addProductToCart(hit.id, hit.title, feedbackEl);
-    };
-  });
-}
+// --- 1. Hiển thị danh sách thẻ gói Tài khoản AI Pro dùng bộ dựng thẻ chung ---
+renderProductCards(grid, PRODUCTS, {
+  onPreview: openCheckoutView,
+  onBuy: openCheckoutView,
+  onCart: (p) => addProductToCart(p.id, p.title, feedbackEl),
+});
 
 // --- 2. Chuyển sang giao diện thanh toán payOS cho gói đã chọn ---
 function buildDirectMsg() {
@@ -95,14 +69,15 @@ function openCheckoutView(product) {
   coView.hidden = false;
   $('#co-back-text').textContent = 'Quay lại danh mục AI';
   $('#co-title').textContent = 'Thanh toán Tài khoản AI';
+  const priceTxt = product.price || formatVnd(product.amount);
   $('#co-table-items').innerHTML = `
     <div class="co-item">
-      <img src="${product.image || ''}" alt="${product.title}">
-      <div class="co-item-info"><strong>${product.title}</strong><small>${product.note || 'Nâng cấp chính chủ · Bảo hành bởi Jiyu'}</small></div>
-      <span class="co-item-price">${product.price || formatVnd(product.amount)}</span>
+      <img src="${escHtml(product.image || '')}" alt="${escHtml(product.title)}">
+      <div class="co-item-info"><strong>${escHtml(product.title)}</strong><small>${escHtml(product.note || 'Nâng cấp chính chủ · Bảo hành bởi Jiyu')}</small></div>
+      <span class="co-item-price">${escHtml(priceTxt)}</span>
     </div>`;
-  $('#co-subtotal').textContent = product.price || formatVnd(product.amount);
-  $('#co-total').textContent = product.price || formatVnd(product.amount);
+  $('#co-subtotal').textContent = priceTxt;
+  $('#co-total').textContent = priceTxt;
   updateMethodUI();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -134,8 +109,6 @@ $('#co-form').onsubmit = async (e) => {
   });
 };
 
-// Khởi chạy danh mục & tự mở sản phẩm nếu URL có ?mua=id
-renderCatalog();
 const preBuy = new URLSearchParams(location.search).get('mua');
 if (preBuy) {
   const hit = PRODUCTS.find(x => x.id === preBuy);

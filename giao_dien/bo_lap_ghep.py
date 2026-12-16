@@ -85,6 +85,7 @@ def load_catalog_products(base_dir: Path) -> list[dict[str, Any]]:
             continue
         raw_amount = item.get("amount")
         amount = raw_amount if isinstance(raw_amount, int) and raw_amount > 0 else int("".join(ch for ch in price if ch.isdigit()) or 0)
+        tags = item.get("tags")
         out.append({
             "id": str(item.get("id", "")).strip(),
             "title": title,
@@ -94,6 +95,8 @@ def load_catalog_products(base_dir: Path) -> list[dict[str, Any]]:
             "image": _inline_image_uri(base_dir, str(item.get("image", "")).strip()),
             "note": str(item.get("note", "")).strip(),
             "orderMessage": str(item.get("orderMessage", "")).strip(),
+            "category": str(item.get("category", "ai")).strip() or "ai",
+            "tags": [str(t).strip() for t in tags if str(t).strip()] if isinstance(tags, list) else ["Chính chủ", "Bảo hành"],
         })
     return out
 
@@ -225,20 +228,31 @@ def render_page_bytes(
 
     if page_key == "trang_chu":
         gallery = json.loads((ui_dir / "anh_thu_vien.json").read_text(encoding="utf-8"))
-        thumbs_html = "\n          ".join(
-            f'<button type="button" class="thumb" aria-pressed="{"true" if i == 0 else "false"}" '
-            f'aria-label="Ảnh {i + 1}: {html.escape(g["alt"], quote=True)}">'
-            f'<img src="{g["src"]}" alt="{html.escape(g["alt"], quote=True)}" loading="lazy"></button>'
-            for i, g in enumerate(gallery)
-        )
-        page_body = (
-            page_body.replace("{{GALLERY_IMG_0}}", gallery[0]["src"] if gallery else "")
-            .replace("{{GALLERY_THUMBS}}", thumbs_html)
-            .replace("{{PRICE_TEXT}}", price_text)
-        )
+        mod_cover = gallery[0]["src"] if gallery else ""
+        store_products: list[dict[str, Any]] = [
+            {
+                "id": "aot3-mod",
+                "title": "Mod Việt Hóa Attack on Titan 3 (PC)",
+                "pricePrefix": "",
+                "price": price_text,
+                "amount": product_price,
+                "image": mod_cover,
+                "note": "Việt hóa 100% cốt truyện, menu, kỹ năng · Bản đóng dấu riêng",
+                "orderMessage": f"Chào Jiyu, mình muốn mua Mod Việt Hóa Attack on Titan 3 ({price_text}).",
+                "category": "mod",
+                "tags": ["Việt Hóa", "PC / Steam"],
+            },
+            *load_catalog_products(base_dir),
+        ]
+        page_body = page_body.replace("{{GALLERY_IMG_0}}", mod_cover).replace("{{PRICE_TEXT}}", price_text)
         page_js = (
             page_js.replace("{{GALLERY_JSON}}", json.dumps(gallery, ensure_ascii=False))
             .replace("{{PRODUCT_PRICE}}", str(product_price))
+        )
+        extra_data = (
+            '<script id="products-data" type="application/json">'
+            + json.dumps(store_products, ensure_ascii=False).replace("</", "<\\/")
+            + "</script>"
         )
     elif page_key == "tai_khoan_ai":
         products = load_catalog_products(base_dir)
