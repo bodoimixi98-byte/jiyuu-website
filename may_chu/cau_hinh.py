@@ -17,9 +17,11 @@ _PLACEHOLDERS = {"", "your_payos_client_id", "your_payos_api_key", "your_payos_c
 
 
 def load_dotenv(env_path: Path) -> None:
-    """Đọc các cặp KHÓA=GIÁ_TRỊ từ tệp .env vào biến môi trường nếu chưa được đặt."""
+    """Đọc các cặp KHÓA=GIÁ_TRỊ từ tệp .env (dòng sau trong .env ghi đè dòng trước, giữ nguyên biến shell có sẵn)."""
     if not env_path.is_file():
         return
+    # Ghi nhớ biến đã có sẵn từ môi trường ngoài trước khi nạp .env
+    preset = set(os.environ.keys())
     for raw in env_path.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
@@ -27,7 +29,7 @@ def load_dotenv(env_path: Path) -> None:
         key, val = (p.strip() for p in line.split("=", 1))
         if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
             val = val[1:-1]
-        if key and key not in os.environ:
+        if key and key not in preset:
             os.environ[key] = val
 
 
