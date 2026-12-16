@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import html
 import json
 import smtplib
 import sys
@@ -147,8 +148,109 @@ def _extract_order_items(order: dict[str, Any]) -> list[dict[str, Any]]:
     return []
 
 
+def _build_email_html(
+    *,
+    order_code: Any,
+    item_name: str,
+    amount_text: str,
+    items: list[dict[str, Any]],
+    has_mod: bool,
+    ticket_url: str,
+    watermark_id: str,
+    ttl_hours: int,
+    max_uses: int,
+    extra_note: str,
+) -> str:
+    """Tạo giao diện email HTML tone xanh ngọc tương thích Gmail/Outlook."""
+    safe_name = html.escape(item_name)
+    safe_amt = html.escape(amount_text)
+    safe_wm = html.escape(watermark_id)
+    safe_url = html.escape(ticket_url, quote=True)
+
+    # Dựng các dòng chi tiết sản phẩm trong bảng (nếu có items_json)
+    rows_html = ""
+    source_items = items or [{"title": item_name, "quantity": 1, "subtotal": amount_text.replace(".", "")}]
+    for it in source_items:
+        title = html.escape(str(it.get("title") or item_name))
+        qty = int(it.get("quantity") or 1)
+        sub_raw = str(it.get("subtotal") or "0")
+        sub_val = int(sub_raw) if sub_raw.isdigit() else 0
+        sub_txt = f"{sub_val:,}".replace(",", ".") + "₫" if sub_val else f"{safe_amt}₫"
+        rows_html += (
+            f'<tr><td style="padding:8px 0;border-bottom:1px solid #1d3c3e;color:#d6ebe8;font-size:14px;">'
+            f'{title} <span style="color:#89aba9;">× {qty}</span></td>'
+            f'<td align="right" style="padding:8px 0;border-bottom:1px solid #1d3c3e;color:#f4fbf9;font-weight:700;font-size:14px;white-space:nowrap;">'
+            f'{sub_txt}</td></tr>'
+        )
+
+    # Khối nút tải Mod Việt Hóa (hoặc ghi chú chờ kích hoạt với Tài khoản AI)
+    if has_mod and ticket_url:
+        action_block = f"""
+        <div style="margin:18px 0 8px;padding:12px 14px;background:#0a1e20;border:1px dashed #46edc555;border-radius:10px;">
+          <div style="font-size:12px;color:#9eb7b6;">Mã định danh bản quyền (Watermark)</div>
+          <div style="margin-top:4px;font-size:16px;font-weight:700;color:#46edc5;letter-spacing:.5px;">{safe_wm}</div>
+        </div>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:18px 0 12px;">
+          <tr><td align="center">
+            <a href="{safe_url}" target="_blank" style="display:inline-block;width:100%;box-sizing:border-box;background:#46edc5;color:#03251e;text-decoration:none;font-weight:700;font-size:15px;padding:14px 20px;border-radius:10px;text-align:center;">
+              Tải xuống Mod Việt Hóa (.zip)
+            </a>
+          </td></tr>
+        </table>
+        <p style="margin:0 0 8px;font-size:12.5px;line-height:1.55;color:#9eb7b6;">
+          Lưu ý: Mở link trên đúng trình duyệt bạn muốn dùng để tải (hạn <strong style="color:#f4fbf9;">{ttl_hours} giờ</strong>, tối đa <strong style="color:#f4fbf9;">{max_uses} lượt</strong>).<br>
+          Nếu nút không bấm được, hãy mở trực tiếp: <a href="{safe_url}" style="color:#83ffdc;word-break:break-all;">{safe_url}</a>
+        </p>"""
+        if extra_note:
+            action_block += f'<p style="margin:10px 0 0;font-size:13px;color:#83ffdc;">{html.escape(extra_note.strip())}</p>'
+    else:
+        action_block = """
+        <div style="margin:16px 0 4px;padding:14px;background:#0a1e20;border:1px solid #46edc540;border-radius:10px;font-size:13.5px;line-height:1.6;color:#d6ebe8;">
+          Jiyu đã ghi nhận thanh toán payOS thành công và sẽ gửi thông tin kích hoạt tới email này trong thời gian sớm nhất.
+        </div>"""
+
+    return f"""<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px 12px;background:#080f12;font-family:Inter,Arial,sans-serif;color:#f4fbf9;">
+  <table role="presentation" align="center" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;margin:0 auto;background:#102225;border:1px solid #46edc544;border-radius:18px;overflow:hidden;">
+    <tr>
+      <td style="padding:22px 26px;background:linear-gradient(135deg,#162b2b,#0f1e21);border-bottom:1px solid #244749;">
+        <div style="font-size:20px;font-weight:800;letter-spacing:-0.5px;color:#ffffff;">JIYU STORE</div>
+        <div style="margin-top:10px;display:inline-block;padding:4px 10px;border-radius:99px;background:#0d3a33;border:1px solid #46edc566;color:#46edc5;font-size:12px;font-weight:700;">
+          THANH TOÁN PAYOS THÀNH CÔNG
+        </div>
+        <h1 style="margin:12px 0 4px;font-size:20px;line-height:1.35;color:#f4fbf9;">Cảm ơn bạn đã đặt mua tại Jiyu!</h1>
+        <p style="margin:0;font-size:14px;color:#9eb7b6;">Mã đơn hàng <strong style="color:#f4fbf9;">#{html.escape(str(order_code))}</strong> · {safe_name}</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:22px 26px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#071013;border:1px solid #25484a;border-radius:12px;padding:12px 16px;">
+          {rows_html}
+          <tr>
+            <td style="padding:12px 0 4px;color:#f4fbf9;font-weight:700;font-size:15px;">Tổng thanh toán</td>
+            <td align="right" style="padding:12px 0 4px;color:#46edc5;font-weight:800;font-size:18px;">{safe_amt}₫</td>
+          </tr>
+        </table>
+        {action_block}
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 26px;background:#091518;border-top:1px solid #1c3a3c;font-size:12.5px;color:#9eb7b6;line-height:1.6;">
+        Cần hỗ trợ cài đặt hoặc kiểm tra đơn hàng? Nhắn Jiyu qua
+        <a href="https://zalo.me/0777921538" style="color:#46edc5;font-weight:700;text-decoration:none;">Zalo 0777 921 538</a> hoặc
+        <a href="https://www.facebook.com/anhmio988/directory_contact_info" style="color:#46edc5;font-weight:700;text-decoration:none;">Facebook Jiyu</a>.<br>
+        <span style="color:#6d8c8b;">Copyright © Jiyuu. All Rights Reserved.</span>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
+
+
 def send_download_email(cfg: Config, order: dict[str, Any], base_url: str) -> bool:
-    """Gửi email link tải mod hoặc xác nhận đơn hàng qua SMTP (hỗ trợ cả đơn lẻ và giỏ hàng)."""
+    """Gửi email giao diện xanh ngọc (HTML + bản dự phòng text) qua SMTP sau khi thanh toán."""
     if not cfg.smtp_configured:
         return False
 
@@ -157,9 +259,15 @@ def send_download_email(cfg: Config, order: dict[str, Any], base_url: str) -> bo
     items = _extract_order_items(order)
     has_mod = product_id == "aot3-mod" or any(str(it.get("productId") or "") == "aot3-mod" for it in items)
     ticket = str(order.get("ticket_token") or "").strip()
+    watermark_id = str(order.get("watermark_id") or "")
     amt = f"{int(order.get('amount') or 0):,}".replace(",", ".")
+    ticket_url = f"{base_url.rstrip('/')}/#nhan={ticket}" if (has_mod and ticket) else ""
+    extra_note = (
+        "Các sản phẩm Tài khoản AI trong đơn sẽ được Jiyu liên hệ kích hoạt sớm nhất qua email/Zalo 0777 921 538.\n"
+        if len(items) > 1 or product_id == "cart" else ""
+    )
 
-    # Tạo danh sách chi tiết từng sản phẩm nếu là đơn nhiều món từ giỏ hàng
+    # Tạo danh sách chi tiết từng sản phẩm cho bản văn bản dự phòng
     items_block = ""
     if items:
         lines = [
@@ -172,19 +280,14 @@ def send_download_email(cfg: Config, order: dict[str, Any], base_url: str) -> bo
     msg = EmailMessage()
     msg["From"], msg["To"] = cfg.smtp_from, order["email"]
 
-    if has_mod and ticket:
+    if ticket_url:
         msg["Subject"] = f"[{item_name}] Link tải mod của bạn (Đơn #{order['order_code']})"
-        extra_note = (
-            "Các sản phẩm Tài khoản AI trong đơn sẽ được Jiyu liên hệ kích hoạt sớm nhất qua email/Zalo 0777 921 538.\n"
-            if len(items) > 1 or product_id == "cart" else ""
-        )
         msg.set_content(
             f"Cảm ơn bạn đã ủng hộ Jiyu!\n\n"
-            f"Đơn hàng: #{order['order_code']}\n"
-            f"Tổng thanh toán: {amt}₫\n\n"
+            f"Đơn hàng: #{order['order_code']}\nTổng thanh toán: {amt}₫\n\n"
             f"{items_block}"
-            f"Mã định danh cá nhân (Watermark): {order.get('watermark_id', '')}\n"
-            f"Link tải mod: {base_url.rstrip('/')}/#nhan={ticket}\n\n"
+            f"Mã định danh cá nhân (Watermark): {watermark_id}\n"
+            f"Link tải mod: {ticket_url}\n\n"
             f"{extra_note}"
             f"Lưu ý: Mở link trên đúng trình duyệt muốn dùng để tải (hạn {cfg.download_ttl_hours} giờ, tối đa {cfg.download_max_uses} lượt)."
         )
@@ -192,12 +295,27 @@ def send_download_email(cfg: Config, order: dict[str, Any], base_url: str) -> bo
         msg["Subject"] = f"[{item_name}] Xác nhận đơn hàng #{order['order_code']}"
         msg.set_content(
             f"Cảm ơn bạn đã đặt mua tại Jiyu!\n\n"
-            f"Đơn hàng: #{order['order_code']}\n"
-            f"Sản phẩm: {item_name}\n"
-            f"Tổng thanh toán: {amt}₫\n\n"
+            f"Đơn hàng: #{order['order_code']}\nSản phẩm: {item_name}\nTổng thanh toán: {amt}₫\n\n"
             f"{items_block}"
             f"Jiyu đã ghi nhận thanh toán payOS và sẽ gửi thông tin kích hoạt sớm nhất. Cần hỗ trợ nhắn Zalo 0777 921 538."
         )
+
+    # Đính kèm phiên bản HTML tone xanh ngọc làm giao diện hiển thị chính
+    msg.add_alternative(
+        _build_email_html(
+            order_code=order["order_code"],
+            item_name=item_name,
+            amount_text=amt,
+            items=items,
+            has_mod=has_mod,
+            ticket_url=ticket_url,
+            watermark_id=watermark_id,
+            ttl_hours=cfg.download_ttl_hours,
+            max_uses=cfg.download_max_uses,
+            extra_note=extra_note,
+        ),
+        subtype="html",
+    )
 
     # Hỗ trợ cả cổng 465 (SSL) và cổng 587 (STARTTLS)
     if int(cfg.smtp_port) == 465:

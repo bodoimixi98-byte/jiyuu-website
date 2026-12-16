@@ -660,14 +660,21 @@ class PayOSTestCase(unittest.TestCase):
             self.assertTrue(send_download_email(smtp_cfg, ai_order, "https://jiyuu.io.vn"))
 
         self.assertEqual(len(sent_messages), 2)
-        cart_body = sent_messages[0].get_content()
+        cart_body = sent_messages[0].get_body(preferencelist=("plain",)).get_content()
+        cart_html = sent_messages[0].get_body(preferencelist=("html",)).get_content()
         self.assertIn("https://jiyuu.io.vn/#nhan=tok_cart_abc", cart_body)
         self.assertIn("JY-CART99", cart_body)
         self.assertIn("ChatGPT Business", cart_body)
+        self.assertIn("#46edc5", cart_html)
+        self.assertIn('href="https://jiyuu.io.vn/#nhan=tok_cart_abc"', cart_html)
+        self.assertIn("Tải xuống Mod Việt Hóa (.zip)", cart_html)
 
-        ai_body = sent_messages[1].get_content()
+        ai_body = sent_messages[1].get_body(preferencelist=("plain",)).get_content()
+        ai_html = sent_messages[1].get_body(preferencelist=("html",)).get_content()
         self.assertNotIn("/#nhan=", ai_body)
         self.assertIn("250.000₫", ai_body)
+        self.assertIn("#46edc5", ai_html)
+        self.assertIn("ChatGPT Business", ai_html)
 
 
 if __name__ == "__main__":
