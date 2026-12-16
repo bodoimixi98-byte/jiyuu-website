@@ -1278,8 +1278,9 @@ async function checkOrderStatus() {
     try {
       const res = await fetch(`/api/order-status?orderCode=${encodeURIComponent(orderCode)}`, { cache: 'no-store' });
       const data = await res.json();
-      if (res.ok && data.status === 'PAID' && data.downloadTicket) {
-        activeTicket = data.downloadTicket;
+      const ticket = data.ticket || data.downloadTicket;
+      if (res.ok && data.status === 'PAID' && ticket) {
+        activeTicket = ticket;
         $('#notice-title').textContent = 'Thanh toán thành công!';
         $('#notice-desc').textContent = 'Cảm ơn bạn đã ủng hộ Jiyu. Bạn có thể tải Mod ngay bên dưới.';
         $('#notice-meta').textContent = `Mã đơn: #${data.orderCode}${data.watermarkId ? ' · Mã đánh dấu: ' + data.watermarkId : ''}`;

@@ -313,8 +313,9 @@ async function loadOrders() {
   box.innerHTML = orders.map(o => {
     const itemsHtml = (o.items || []).map(it => `<li>• ${it.title} × ${it.quantity} — ${formatVnd(it.subtotal)}</li>`).join('');
     const safeCheckout = o.status === 'PENDING' && o.checkoutUrl ? isValidPayosUrl(o.checkoutUrl) : '';
-    const dlBtn = (o.status === 'PAID' && o.downloadTicket)
-      ? `<button type="button" class="btn primary small" data-ticket="${o.downloadTicket}">Tải Mod (.zip)</button>`
+    const ticket = o.ticket || o.downloadTicket;
+    const dlBtn = (o.status === 'PAID' && ticket)
+      ? `<button type="button" class="btn primary small" data-ticket="${ticket}">Tải Mod (.zip)</button>`
       : (safeCheckout ? `<a href="${safeCheckout}" class="btn secondary small">Thanh toán tiếp payOS</a>` : '');
     return `
       <article class="order-card">
