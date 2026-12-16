@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080f12">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-txGXdvv+bFvnWpuLfA4DxnRHjUy5bwqi7ldmufeXRfI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-VKr38w+b9g3YUTVMsLbpyAp3cK56vWUdslUmJMtHyYU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Tài khoản AI Pro bản quyền giá tốt — Jiyu</title>
 <meta name="description" content="Mua Tài khoản AI Pro chính chủ (ChatGPT Business, Cursor, Claude, Gemini...) giá tốt tại Jiyu. Theo dõi đơn hàng và nhận thông tin kích hoạt qua email.">
   <link rel="canonical" href="https://jiyuu.io.vn/tai-khoan-ai.html">
@@ -763,7 +763,7 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
         <strong id="pd-price">0₫</strong>
       </div>
       <div class="pd-actions">
-        <button type="button" class="btn primary full" id="pd-buy"><svg><use href="#bag"/></svg>Mua ngay qua payOS</button>
+        <button type="button" class="btn primary full" id="pd-buy"><svg><use href="#bag"/></svg>Thanh toán</button>
         <button type="button" class="btn secondary full" id="pd-cart">+ Thêm vào giỏ hàng</button>
       </div>
       <p class="fine" id="pd-feedback" hidden></p>
@@ -1085,8 +1085,8 @@ function updateMethodUI() {
   }
   button.hidden = direct;
   button.disabled = !method || direct;
-  button.textContent = method === 'payos' ? 'Thanh toán qua payOS'
-    : method === 'momo' ? 'Thanh toán qua MoMo'
+  button.textContent = method === 'payos' ? 'Thanh toán'
+    : method === 'momo' ? 'Thanh toán'
     : method ? 'Xem thông tin chuyển tiền' : 'Chưa có kênh thanh toán';
 }
 

@@ -173,8 +173,8 @@ function updateMethodUI() {
   }
   button.hidden = direct;
   button.disabled = !method || direct;
-  button.textContent = method === 'payos' ? 'Thanh toán qua payOS'
-    : method === 'momo' ? 'Thanh toán qua MoMo'
+  button.textContent = method === 'payos' ? 'Thanh toán'
+    : method === 'momo' ? 'Thanh toán'
     : method ? 'Xem thông tin chuyển tiền' : 'Chưa có kênh thanh toán';
 }
 

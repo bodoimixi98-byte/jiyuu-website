@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080f12">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-cJJUG0dDgVOHJTNpSxUZNiRywLLEHofbuulrkfiyE1U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-zvZCCn4IAkLYrrQW6/0T82kMwmD8StNr/876M/NaJW4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Đăng nhập &amp; Tài khoản Jiyu — Jiyu</title>
 <meta name="description" content="Đăng nhập hoặc tạo tài khoản Jiyu để lưu giỏ hàng, thanh toán nhiều sản phẩm và xem lại lịch sử giao dịch cùng liên kết tải Mod.">
   <link rel="canonical" href="https://jiyuu.io.vn/dang-nhap.html">
@@ -1061,8 +1061,8 @@ function updateMethodUI() {
   }
   button.hidden = direct;
   button.disabled = !method || direct;
-  button.textContent = method === 'payos' ? 'Thanh toán qua payOS'
-    : method === 'momo' ? 'Thanh toán qua MoMo'
+  button.textContent = method === 'payos' ? 'Thanh toán'
+    : method === 'momo' ? 'Thanh toán'
     : method ? 'Xem thông tin chuyển tiền' : 'Chưa có kênh thanh toán';
 }
 
