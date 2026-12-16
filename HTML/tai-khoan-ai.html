@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080f12">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-/iftxlIyctsYPOiQrR61SbcfzcbYmsXZ4VmP5UQL4YQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-txGXdvv+bFvnWpuLfA4DxnRHjUy5bwqi7ldmufeXRfI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Tài khoản AI Pro bản quyền giá tốt — Jiyu</title>
 <meta name="description" content="Mua Tài khoản AI Pro chính chủ (ChatGPT Business, Cursor, Claude, Gemini...) giá tốt tại Jiyu. Theo dõi đơn hàng và nhận thông tin kích hoạt qua email.">
   <link rel="canonical" href="https://jiyuu.io.vn/tai-khoan-ai.html">
@@ -326,6 +326,7 @@ svg { width: 1.25rem; height: 1.25rem; stroke: currentColor; stroke-width: 1.8; 
 }
 
 /* Tiêu đề gạch chéo xanh ngọc */
+.jade-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; font-size: clamp(1.22rem, 1.65vw, 1.5rem); }
 .jade-heading::before, .lower h2::before, .seo-info h2::before, .catalog-head h1::before, .auth-brand-card h1::before {
   display: inline-block; content: ""; width: 5px; height: .85em; transform: skew(-21deg);
   margin-left: 5px; background: var(--jade); box-shadow: 8px 0 var(--jade);
@@ -497,6 +498,28 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .catalog-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .catalog-tag { padding: 3px 9px; border-radius: 7px; font-size: .74rem; font-weight: 600; background: #0d2b2b; color: #b9f5e6; border: 1px solid #46edc533; }
 .catalog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 15px 15px; }
+
+/* Khối chi tiết sản phẩm phong cách Jiyu (bố cục bento ngang khác biệt) */
+.detail-view { padding: clamp(22px, 2.8vw, 38px) 0 64px; }
+.pd-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.pd-hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, .95fr); gap: clamp(20px, 2.6vw, 34px); padding: clamp(18px, 2.4vw, 28px); align-items: center; }
+.pd-stage { position: relative; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; background: #091518; border: 1px solid var(--vien-ngoc); }
+.pd-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pd-stage .round { position: absolute; z-index: 2; }
+.pd-summary { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pd-summary h1 { margin: 0; font-size: clamp(1.55rem, 2.2vw, 2.15rem); letter-spacing: -.03em; }
+.pd-price-box { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px; border-radius: 12px; background: #081518; border: 1px solid var(--vien-ngoc); }
+.pd-price-box span { color: var(--muted); font-size: .92rem; }
+.pd-price-box strong { color: var(--jade); font-size: clamp(1.45rem, 2vw, 1.85rem); }
+.pd-actions { display: grid; gap: 10px; }
+.pd-bento { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .85fr); gap: clamp(18px, 2.4vw, 28px); margin-top: 22px; }
+.pd-card { padding: clamp(20px, 2.4vw, 28px); }
+.pd-content { display: grid; gap: 16px; color: #d1e5e2; font-size: .96rem; line-height: 1.7; }
+.pd-block h3 { margin: 0 0 6px; font-size: 1.04rem; color: var(--jade); }
+.pd-block p { margin: 0; color: #cbe0dd; }
+.pd-perks { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.pd-perks li { display: flex; align-items: flex-start; gap: 10px; color: #d5e7e4; font-size: .94rem; }
+.pd-perks svg { width: 19px; height: 19px; color: var(--jade); margin-top: 3px; flex: none; }
 .catalog-btn { min-height: 39px; padding: 0 10px; border-radius: 9px; font-size: .86rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; transition: background-color .15s, border-color .15s; }
 .catalog-btn-buy { background: var(--jade); color: var(--chu-nut); }
 .catalog-btn-buy:hover { background: var(--hover); }
@@ -645,7 +668,7 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
   nav { gap: 14px; }
   nav a { font-size: .86rem; }
   .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .product, .lower, .seo-info, .co-grid, .auth-shell { grid-template-columns: 1fr; }
+  .product, .lower, .seo-info, .co-grid, .auth-shell, .pd-hero, .pd-bento { grid-template-columns: 1fr; }
   .poster { font-size: 8.7vw; }
   .specs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
   .support .channels { grid-template-columns: 1fr 1fr; }
@@ -710,6 +733,60 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
     <p class="catalog-feedback" id="catalog-feedback" hidden></p>
     <div class="catalog-grid" id="ai-catalog-grid"></div>
   </section>
+
+  <!-- KHỐI CHI TIẾT SẢN PHẨM DÙNG CHUNG (TÁCH BIỆT PHONG CÁCH JIYU XANH NGỌC) -->
+<section class="detail-view wrap" id="product-detail-view" hidden>
+  <div class="co-top">
+    <button type="button" class="co-back" id="pd-back">
+      <svg><use href="#left"/></svg><span>Quay lại danh sách</span>
+    </button>
+    <div class="pd-badges" id="pd-tags"></div>
+  </div>
+
+  <!-- Khối đầu: Trình diễn ảnh/slide + hộp mua nhanh tích hợp ngang -->
+  <div class="pd-hero jade-card">
+    <div class="pd-media">
+      <div class="pd-stage">
+        <img id="pd-img" src="" alt="">
+        <button type="button" class="round prev" id="pd-prev" aria-label="Ảnh trước" hidden><svg><use href="#left"/></svg></button>
+        <button type="button" class="round next" id="pd-next" aria-label="Ảnh sau" hidden><svg><use href="#right"/></svg></button>
+        <span class="counter" id="pd-counter" hidden><svg><use href="#images"/></svg><span id="pd-pos">1 / 5</span></span>
+      </div>
+    </div>
+
+    <div class="pd-summary">
+      <p class="eyebrow" id="pd-eyebrow"><svg><use href="#dove-logo"/></svg><span>Jiyu Store</span></p>
+      <h1 id="pd-title">Chi tiết sản phẩm</h1>
+      <p class="lead" id="pd-note"></p>
+      <div class="pd-price-box">
+        <span>Giá ưu đãi</span>
+        <strong id="pd-price">0₫</strong>
+      </div>
+      <div class="pd-actions">
+        <button type="button" class="btn primary full" id="pd-buy"><svg><use href="#bag"/></svg>Mua ngay qua payOS</button>
+        <button type="button" class="btn secondary full" id="pd-cart">+ Thêm vào giỏ hàng</button>
+      </div>
+      <p class="fine" id="pd-feedback" hidden></p>
+    </div>
+  </div>
+
+  <!-- Khối bento bên dưới: Cốt truyện & Lối chơi (Game) hoặc Quyền lợi (Tài khoản AI) -->
+  <div class="pd-bento">
+    <article class="jade-card pd-card" id="pd-main-card">
+      <h2 class="jade-heading" id="pd-main-heading">Thông tin chi tiết</h2>
+      <div id="pd-main-content" class="pd-content"></div>
+    </article>
+
+    <aside class="jade-card pd-card">
+      <h2 class="jade-heading">Quyền lợi &amp; Cam kết Jiyu</h2>
+      <ul class="pd-perks" id="pd-perks">
+        <li><svg><use href="#check"/></svg><span>Thanh toán VietQR payOS tự động 24/7, xác nhận trong vài giây.</span></li>
+        <li><svg><use href="#mail"/></svg><span>Tự động gửi thông tin đơn hàng &amp; link tải về email cá nhân.</span></li>
+        <li><svg><use href="#lock"/></svg><span>Bảo hành &amp; hỗ trợ trực tiếp 1-1 qua Zalo 0777 921 538 / Facebook.</span></li>
+      </ul>
+    </aside>
+  </div>
+</section>
 
   <!-- KHỐI GIAO DIỆN THANH TOÁN DÙNG CHUNG (TRANG CHỦ & TÀI KHOẢN AI) -->
 <section class="checkout-view wrap" id="checkout-view" hidden>
@@ -831,7 +908,7 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
     <symbol id="zalo-symbol" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#1687ff"/><path d="M14 2h6q10 0 10 9v5c0 6-5 10-13 10l-5-1-6 2 1.5-4C0 16 3 2 14 2Z" fill="white"/><text x="16.6" y="18.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="10.6" font-weight="700" letter-spacing="-.4" fill="#0868f2">Zalo</text></symbol>
   </svg>
 
-  <script id="products-data" type="application/json">[{"id": "chatgpt-business", "title": "Tài khoản ChatGPT Business 🔥 - Chính chủ", "pricePrefix": "", "price": "250.000 ₫", "amount": 250000, "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgNjAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlTDoGkga2hv4bqjbiBDaGF0R1BUIEJ1c2luZXNzIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMDcxMzE2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjMGQyNjI5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzA5MTgxYiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9Ijc1JSIgY3k9IjI2JSIgcj0iNTglIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzQ2ZWRjNSIgc3RvcC1vcGFjaXR5PSIwLjM0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjMWQ2ZDY2IiBzdG9wLW9wYWNpdHk9IjAuMTQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDcxMzE2IiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InJpbmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjODNmZmRjIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzIyOWY4OCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjgwMCIgaGVpZ2h0PSI2MDAiIGZpbGw9InVybCgjYmcpIi8+CiAgPHJlY3Qgd2lkdGg9IjgwMCIgaGVpZ2h0PSI2MDAiIGZpbGw9InVybCgjZ2xvdykiLz4KICA8ZyBvcGFjaXR5PSIwLjEyIiBzdHJva2U9IiM4M2ZmZGMiIHN0cm9rZS13aWR0aD0iMSI+CiAgICA8cGF0aCBkPSJNMCAxMjBIODAwTTAgMjQwSDgwME0wIDM2MEg4MDBNMCA0ODBIODAwIi8+CiAgICA8cGF0aCBkPSJNMTYwIDBWNjAwTTMyMCAwVjYwME00ODAgMFY2MDBNNjQwIDBWNjAwIi8+CiAgPC9nPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDU5NSAyMDUpIj4KICAgIDxjaXJjbGUgY3g9IjAiIGN5PSIwIiByPSIxMDIiIGZpbGw9IiMwZDIyMjYiIHN0cm9rZT0idXJsKCNyaW5nKSIgc3Ryb2tlLXdpZHRoPSIzIiBvcGFjaXR5PSIwLjkyIi8+CiAgICA8Y2lyY2xlIGN4PSIwIiBjeT0iMCIgcj0iNzQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQ2ZWRjNSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNyIgb3BhY2l0eT0iMC43MiIvPgogICAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDZlZGM1IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iMCwtNDAgMzUsLTIwIDM1LDIwIDAsNDAgLTM1LDIwIC0zNSwtMjAiLz4KICAgICAgPGNpcmNsZSBjeD0iMCIgY3k9IjAiIHI9IjEyIiBmaWxsPSIjODNmZmRjIiBzdHJva2U9Im5vbmUiLz4KICAgIDwvZz4KICA8L2c+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAgMTI2KSI+CiAgICA8cmVjdCB3aWR0aD0iMTQ2IiBoZWlnaHQ9IjM2IiByeD0iMTgiIGZpbGw9IiMxMDM2MzMiIHN0cm9rZT0iIzQ2ZWRjNSIgc3Ryb2tlLW9wYWNpdHk9IjAuNTUiLz4KICAgIDx0ZXh0IHg9IjczIiB5PSIyMyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkludGVyLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjEuNCIgZmlsbD0iIzgzZmZkYyI+SklZVSBTVE9SRTwvdGV4dD4KICA8L2c+CiAgPHRleHQgeD0iNjAiIHk9IjIzNiIgZm9udC1mYW1pbHk9Ik9zd2FsZCwgSW50ZXIsIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjcwIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMSIgZmlsbD0iI2ZmZmZmZiI+Q0hBVEdQVDwvdGV4dD4KICA8dGV4dCB4PSI2MCIgeT0iMzIwIiBmb250LWZhbWlseT0iT3N3YWxkLCBJbnRlciwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iODAiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIxLjgiIGZpbGw9IiM0NmVkYzUiPkJVU0lORVNTPC90ZXh0PgogIDx0ZXh0IHg9IjYwIiB5PSIzODIiIGZvbnQtZmFtaWx5PSJJbnRlciwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjYiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiNkNWU0ZTUiPlTDgEkgS0hP4bqiTiBBSSBQUk8gwrcgS0jDlE5HIEdJQU4gUknDik5HPC90ZXh0PgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYwIDQzNikiPgogICAgPHJlY3Qgd2lkdGg9IjE1MCIgaGVpZ2h0PSI0NCIgcng9IjEwIiBmaWxsPSIjNDZlZGM1Ii8+CiAgICA8dGV4dCB4PSI3NSIgeT0iMjkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJJbnRlciwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTgiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMwMzI1MWUiPkNIw41OSCBDSOG7pjwvdGV4dD4KICAgIDxyZWN0IHg9IjE2OCIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI0NCIgcng9IjEwIiBmaWxsPSIjMTMyYzMwIiBzdHJva2U9IiM5NWUwZDciIHN0cm9rZS1vcGFjaXR5PSIwLjM1Ii8+CiAgICA8dGV4dCB4PSIyNzQiIHk9IjI5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iSW50ZXIsIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZTVmNGYyIj5C4bqiTyBIw4BOSCDEkOG6plkgxJDhu6Y8L3RleHQ+CiAgPC9nPgo8L3N2Zz4K", "note": "Tài khoản ChatGPT Business chính chủ, không gian làm việc riêng tư, giới hạn cao và bảo hành đầy đủ trong suốt thời gian sử dụng.", "orderMessage": "Chào Jiyu, mình muốn đặt mua: Tài khoản ChatGPT Business (250.000 ₫).", "category": "ai", "sections": ["ai"], "tags": ["Chính chủ", "Bảo hành"]}]</script>
+  <script id="products-data" type="application/json">[{"id": "chatgpt-business", "title": "Tài khoản ChatGPT Business 🔥 - Chính chủ", "pricePrefix": "", "price": "250.000 ₫", "amount": 250000, "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgNjAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlTDoGkga2hv4bqjbiBDaGF0R1BUIEJ1c2luZXNzIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMDcxMzE2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjMGQyNjI5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzA5MTgxYiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iZ2xvdyIgY3g9Ijc1JSIgY3k9IjI2JSIgcj0iNTglIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzQ2ZWRjNSIgc3RvcC1vcGFjaXR5PSIwLjM0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjMWQ2ZDY2IiBzdG9wLW9wYWNpdHk9IjAuMTQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDcxMzE2IiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InJpbmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjODNmZmRjIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzIyOWY4OCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjgwMCIgaGVpZ2h0PSI2MDAiIGZpbGw9InVybCgjYmcpIi8+CiAgPHJlY3Qgd2lkdGg9IjgwMCIgaGVpZ2h0PSI2MDAiIGZpbGw9InVybCgjZ2xvdykiLz4KICA8ZyBvcGFjaXR5PSIwLjEyIiBzdHJva2U9IiM4M2ZmZGMiIHN0cm9rZS13aWR0aD0iMSI+CiAgICA8cGF0aCBkPSJNMCAxMjBIODAwTTAgMjQwSDgwME0wIDM2MEg4MDBNMCA0ODBIODAwIi8+CiAgICA8cGF0aCBkPSJNMTYwIDBWNjAwTTMyMCAwVjYwME00ODAgMFY2MDBNNjQwIDBWNjAwIi8+CiAgPC9nPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDU5NSAyMDUpIj4KICAgIDxjaXJjbGUgY3g9IjAiIGN5PSIwIiByPSIxMDIiIGZpbGw9IiMwZDIyMjYiIHN0cm9rZT0idXJsKCNyaW5nKSIgc3Ryb2tlLXdpZHRoPSIzIiBvcGFjaXR5PSIwLjkyIi8+CiAgICA8Y2lyY2xlIGN4PSIwIiBjeT0iMCIgcj0iNzQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzQ2ZWRjNSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNyIgb3BhY2l0eT0iMC43MiIvPgogICAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNDZlZGM1IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgICAgIDxwb2x5Z29uIHBvaW50cz0iMCwtNDAgMzUsLTIwIDM1LDIwIDAsNDAgLTM1LDIwIC0zNSwtMjAiLz4KICAgICAgPGNpcmNsZSBjeD0iMCIgY3k9IjAiIHI9IjEyIiBmaWxsPSIjODNmZmRjIiBzdHJva2U9Im5vbmUiLz4KICAgIDwvZz4KICA8L2c+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAgMTI2KSI+CiAgICA8cmVjdCB3aWR0aD0iMTQ2IiBoZWlnaHQ9IjM2IiByeD0iMTgiIGZpbGw9IiMxMDM2MzMiIHN0cm9rZT0iIzQ2ZWRjNSIgc3Ryb2tlLW9wYWNpdHk9IjAuNTUiLz4KICAgIDx0ZXh0IHg9IjczIiB5PSIyMyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkludGVyLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCIgbGV0dGVyLXNwYWNpbmc9IjEuNCIgZmlsbD0iIzgzZmZkYyI+SklZVSBTVE9SRTwvdGV4dD4KICA8L2c+CiAgPHRleHQgeD0iNjAiIHk9IjIzNiIgZm9udC1mYW1pbHk9Ik9zd2FsZCwgSW50ZXIsIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjcwIiBmb250LXdlaWdodD0iNzAwIiBsZXR0ZXItc3BhY2luZz0iMSIgZmlsbD0iI2ZmZmZmZiI+Q0hBVEdQVDwvdGV4dD4KICA8dGV4dCB4PSI2MCIgeT0iMzIwIiBmb250LWZhbWlseT0iT3N3YWxkLCBJbnRlciwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iODAiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIxLjgiIGZpbGw9IiM0NmVkYzUiPkJVU0lORVNTPC90ZXh0PgogIDx0ZXh0IHg9IjYwIiB5PSIzODIiIGZvbnQtZmFtaWx5PSJJbnRlciwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjYiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiNkNWU0ZTUiPlTDgEkgS0hP4bqiTiBBSSBQUk8gwrcgS0jDlE5HIEdJQU4gUknDik5HPC90ZXh0PgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYwIDQzNikiPgogICAgPHJlY3Qgd2lkdGg9IjE1MCIgaGVpZ2h0PSI0NCIgcng9IjEwIiBmaWxsPSIjNDZlZGM1Ii8+CiAgICA8dGV4dCB4PSI3NSIgeT0iMjkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJJbnRlciwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTgiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMwMzI1MWUiPkNIw41OSCBDSOG7pjwvdGV4dD4KICAgIDxyZWN0IHg9IjE2OCIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI0NCIgcng9IjEwIiBmaWxsPSIjMTMyYzMwIiBzdHJva2U9IiM5NWUwZDciIHN0cm9rZS1vcGFjaXR5PSIwLjM1Ii8+CiAgICA8dGV4dCB4PSIyNzQiIHk9IjI5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iSW50ZXIsIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZTVmNGYyIj5C4bqiTyBIw4BOSCDEkOG6plkgxJDhu6Y8L3RleHQ+CiAgPC9nPgo8L3N2Zz4K", "note": "Tài khoản ChatGPT Business chính chủ, không gian làm việc riêng tư, giới hạn cao và bảo hành đầy đủ trong suốt thời gian sử dụng.", "orderMessage": "Chào Jiyu, mình muốn đặt mua: Tài khoản ChatGPT Business (250.000 ₫).", "category": "ai", "sections": ["ai"], "tags": ["Chính chủ", "Bảo hành"], "story": "", "gameplay": "", "benefits": []}]</script>
   <script>
 /* ==========================================================================
    JIYU · JAVASCRIPT DÙNG CHUNG CHO TOÀN BỘ 3 TRANG
@@ -1156,6 +1233,78 @@ function renderProductCards(containerEl, products, handlers) {
   });
 }
 
+// --- 7. Mở khung chi tiết sản phẩm (Game: Cốt truyện & Lối chơi | AI: Quyền lợi) ---
+function openProductDetailView(product, opts) {
+  const detailView = $('#product-detail-view');
+  if (!detailView || !product) return;
+  const listView = opts && opts.listView;
+  const slides = (product.id === 'aot3-mod' && opts && Array.isArray(opts.slides)) ? opts.slides : [];
+  let idx = 0;
+
+  if (listView) listView.hidden = true;
+  if ($('#checkout-view')) $('#checkout-view').hidden = true;
+  detailView.hidden = false;
+
+  const isGame = (product.category || 'ai') === 'mod';
+  $('#pd-eyebrow').querySelector('span').textContent = isGame ? 'Game & Mod Việt Hóa · Jiyu' : 'Tài khoản AI Pro · Jiyu';
+  $('#pd-title').textContent = product.title || '';
+  $('#pd-note').textContent = product.note || (isGame ? 'Bản Việt hóa chỉn chu cho PC, đóng dấu bản quyền riêng theo đơn hàng.' : 'Tài khoản bản quyền chính chủ, kích hoạt nhanh và bảo hành trọn gói.');
+  $('#pd-price').textContent = product.price || formatVnd(product.amount);
+
+  const tags = Array.isArray(product.tags) ? product.tags : [];
+  $('#pd-tags').innerHTML = tags.map(t => `<span class="catalog-tag">${escHtml(t)}</span>`).join('');
+
+  const showMedia = (n) => {
+    if (slides.length) {
+      idx = (n + slides.length) % slides.length;
+      $('#pd-img').src = slides[idx].src;
+      $('#pd-img').alt = slides[idx].alt || product.title;
+      $('#pd-pos').textContent = `${idx + 1} / ${slides.length}`;
+    } else {
+      $('#pd-img').src = product.image || '';
+      $('#pd-img').alt = product.title || '';
+    }
+  };
+  const hasSlides = slides.length > 1;
+  $('#pd-prev').hidden = !hasSlides;
+  $('#pd-next').hidden = !hasSlides;
+  $('#pd-counter').hidden = !hasSlides;
+  $('#pd-prev').onclick = () => showMedia(idx - 1);
+  $('#pd-next').onclick = () => showMedia(idx + 1);
+  showMedia(0);
+
+  if (isGame) {
+    $('#pd-main-heading').textContent = 'Cốt truyện & Lối chơi';
+    const story = product.story || 'Trải nghiệm cốt truyện hấp dẫn được Việt hóa chỉn chu giúp bạn nắm trọn từng tình tiết và lời thoại nhân vật.';
+    const gameplay = product.gameplay || 'Lối chơi hành động nhập vai cuốn hút, hỗ trợ đầy đủ giao diện, kỹ năng và hướng dẫn tiếng Việt trên PC.';
+    $('#pd-main-content').innerHTML = `
+      <div class="pd-block"><h3>Cốt truyện</h3><p>${escHtml(story)}</p></div>
+      <div class="pd-block"><h3>Lối chơi</h3><p>${escHtml(gameplay)}</p></div>`;
+  } else {
+    $('#pd-main-heading').textContent = 'Quyền lợi khi mua tài khoản';
+    const benefits = (Array.isArray(product.benefits) && product.benefits.length) ? product.benefits : [
+      'Tài khoản / không gian làm việc bản quyền chính chủ, bảo mật lịch sử riêng tư.',
+      'Mở khóa đầy đủ tính năng cao cấp, mô hình AI mới nhất với tốc độ ưu tiên.',
+      'Kích hoạt trực tiếp qua email hoặc nhận tài khoản dùng ngay sau khi thanh toán payOS.',
+      'Bảo hành trọn thời gian gói đã mua — hỗ trợ xử lý nhanh qua Zalo / Facebook.'
+    ];
+    $('#pd-main-content').innerHTML = `<ul class="pd-perks">${benefits.map(b => `<li><svg><use href="#check"/></svg><span>${escHtml(b)}</span></li>`).join('')}</ul>`;
+  }
+
+  $('#pd-feedback').hidden = true;
+  $('#pd-back').onclick = () => {
+    detailView.hidden = true;
+    if (listView) listView.hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  $('#pd-buy').onclick = () => {
+    detailView.hidden = true;
+    if (opts && opts.onBuy) opts.onBuy(product);
+  };
+  $('#pd-cart').onclick = () => addProductToCart(product.id, product.title, $('#pd-feedback'));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 // Đọc danh sách gói AI Pro được nhúng từ products.json
 const PRODUCTS = (() => {
   try {
@@ -1172,7 +1321,10 @@ let selectedProduct = null;
 
 // --- 1. Hiển thị danh sách thẻ gói Tài khoản AI Pro dùng bộ dựng thẻ chung ---
 renderProductCards(grid, PRODUCTS, {
-  onPreview: openCheckoutView,
+  onPreview: (p) => openProductDetailView(p, {
+    listView: catalogView,
+    onBuy: openCheckoutView,
+  }),
   onBuy: openCheckoutView,
   onCart: (p) => addProductToCart(p.id, p.title, feedbackEl),
 });

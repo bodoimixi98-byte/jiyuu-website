@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080f12">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-Lg18mlvmniNC/1O+Lu6rqDOjgSr7XvM50TWytLd8o/8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-cJJUG0dDgVOHJTNpSxUZNiRywLLEHofbuulrkfiyE1U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Đăng nhập &amp; Tài khoản Jiyu — Jiyu</title>
 <meta name="description" content="Đăng nhập hoặc tạo tài khoản Jiyu để lưu giỏ hàng, thanh toán nhiều sản phẩm và xem lại lịch sử giao dịch cùng liên kết tải Mod.">
   <link rel="canonical" href="https://jiyuu.io.vn/dang-nhap.html">
@@ -326,6 +326,7 @@ svg { width: 1.25rem; height: 1.25rem; stroke: currentColor; stroke-width: 1.8; 
 }
 
 /* Tiêu đề gạch chéo xanh ngọc */
+.jade-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; font-size: clamp(1.22rem, 1.65vw, 1.5rem); }
 .jade-heading::before, .lower h2::before, .seo-info h2::before, .catalog-head h1::before, .auth-brand-card h1::before {
   display: inline-block; content: ""; width: 5px; height: .85em; transform: skew(-21deg);
   margin-left: 5px; background: var(--jade); box-shadow: 8px 0 var(--jade);
@@ -497,6 +498,28 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .catalog-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .catalog-tag { padding: 3px 9px; border-radius: 7px; font-size: .74rem; font-weight: 600; background: #0d2b2b; color: #b9f5e6; border: 1px solid #46edc533; }
 .catalog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 15px 15px; }
+
+/* Khối chi tiết sản phẩm phong cách Jiyu (bố cục bento ngang khác biệt) */
+.detail-view { padding: clamp(22px, 2.8vw, 38px) 0 64px; }
+.pd-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.pd-hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, .95fr); gap: clamp(20px, 2.6vw, 34px); padding: clamp(18px, 2.4vw, 28px); align-items: center; }
+.pd-stage { position: relative; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; background: #091518; border: 1px solid var(--vien-ngoc); }
+.pd-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pd-stage .round { position: absolute; z-index: 2; }
+.pd-summary { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pd-summary h1 { margin: 0; font-size: clamp(1.55rem, 2.2vw, 2.15rem); letter-spacing: -.03em; }
+.pd-price-box { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px; border-radius: 12px; background: #081518; border: 1px solid var(--vien-ngoc); }
+.pd-price-box span { color: var(--muted); font-size: .92rem; }
+.pd-price-box strong { color: var(--jade); font-size: clamp(1.45rem, 2vw, 1.85rem); }
+.pd-actions { display: grid; gap: 10px; }
+.pd-bento { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .85fr); gap: clamp(18px, 2.4vw, 28px); margin-top: 22px; }
+.pd-card { padding: clamp(20px, 2.4vw, 28px); }
+.pd-content { display: grid; gap: 16px; color: #d1e5e2; font-size: .96rem; line-height: 1.7; }
+.pd-block h3 { margin: 0 0 6px; font-size: 1.04rem; color: var(--jade); }
+.pd-block p { margin: 0; color: #cbe0dd; }
+.pd-perks { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.pd-perks li { display: flex; align-items: flex-start; gap: 10px; color: #d5e7e4; font-size: .94rem; }
+.pd-perks svg { width: 19px; height: 19px; color: var(--jade); margin-top: 3px; flex: none; }
 .catalog-btn { min-height: 39px; padding: 0 10px; border-radius: 9px; font-size: .86rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; transition: background-color .15s, border-color .15s; }
 .catalog-btn-buy { background: var(--jade); color: var(--chu-nut); }
 .catalog-btn-buy:hover { background: var(--hover); }
@@ -645,7 +668,7 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
   nav { gap: 14px; }
   nav a { font-size: .86rem; }
   .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .product, .lower, .seo-info, .co-grid, .auth-shell { grid-template-columns: 1fr; }
+  .product, .lower, .seo-info, .co-grid, .auth-shell, .pd-hero, .pd-bento { grid-template-columns: 1fr; }
   .poster { font-size: 8.7vw; }
   .specs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
   .support .channels { grid-template-columns: 1fr 1fr; }
@@ -1184,6 +1207,78 @@ function renderProductCards(containerEl, products, handlers) {
       if (hit && handlers && handlers.onCart) handlers.onCart(hit);
     };
   });
+}
+
+// --- 7. Mở khung chi tiết sản phẩm (Game: Cốt truyện & Lối chơi | AI: Quyền lợi) ---
+function openProductDetailView(product, opts) {
+  const detailView = $('#product-detail-view');
+  if (!detailView || !product) return;
+  const listView = opts && opts.listView;
+  const slides = (product.id === 'aot3-mod' && opts && Array.isArray(opts.slides)) ? opts.slides : [];
+  let idx = 0;
+
+  if (listView) listView.hidden = true;
+  if ($('#checkout-view')) $('#checkout-view').hidden = true;
+  detailView.hidden = false;
+
+  const isGame = (product.category || 'ai') === 'mod';
+  $('#pd-eyebrow').querySelector('span').textContent = isGame ? 'Game & Mod Việt Hóa · Jiyu' : 'Tài khoản AI Pro · Jiyu';
+  $('#pd-title').textContent = product.title || '';
+  $('#pd-note').textContent = product.note || (isGame ? 'Bản Việt hóa chỉn chu cho PC, đóng dấu bản quyền riêng theo đơn hàng.' : 'Tài khoản bản quyền chính chủ, kích hoạt nhanh và bảo hành trọn gói.');
+  $('#pd-price').textContent = product.price || formatVnd(product.amount);
+
+  const tags = Array.isArray(product.tags) ? product.tags : [];
+  $('#pd-tags').innerHTML = tags.map(t => `<span class="catalog-tag">${escHtml(t)}</span>`).join('');
+
+  const showMedia = (n) => {
+    if (slides.length) {
+      idx = (n + slides.length) % slides.length;
+      $('#pd-img').src = slides[idx].src;
+      $('#pd-img').alt = slides[idx].alt || product.title;
+      $('#pd-pos').textContent = `${idx + 1} / ${slides.length}`;
+    } else {
+      $('#pd-img').src = product.image || '';
+      $('#pd-img').alt = product.title || '';
+    }
+  };
+  const hasSlides = slides.length > 1;
+  $('#pd-prev').hidden = !hasSlides;
+  $('#pd-next').hidden = !hasSlides;
+  $('#pd-counter').hidden = !hasSlides;
+  $('#pd-prev').onclick = () => showMedia(idx - 1);
+  $('#pd-next').onclick = () => showMedia(idx + 1);
+  showMedia(0);
+
+  if (isGame) {
+    $('#pd-main-heading').textContent = 'Cốt truyện & Lối chơi';
+    const story = product.story || 'Trải nghiệm cốt truyện hấp dẫn được Việt hóa chỉn chu giúp bạn nắm trọn từng tình tiết và lời thoại nhân vật.';
+    const gameplay = product.gameplay || 'Lối chơi hành động nhập vai cuốn hút, hỗ trợ đầy đủ giao diện, kỹ năng và hướng dẫn tiếng Việt trên PC.';
+    $('#pd-main-content').innerHTML = `
+      <div class="pd-block"><h3>Cốt truyện</h3><p>${escHtml(story)}</p></div>
+      <div class="pd-block"><h3>Lối chơi</h3><p>${escHtml(gameplay)}</p></div>`;
+  } else {
+    $('#pd-main-heading').textContent = 'Quyền lợi khi mua tài khoản';
+    const benefits = (Array.isArray(product.benefits) && product.benefits.length) ? product.benefits : [
+      'Tài khoản / không gian làm việc bản quyền chính chủ, bảo mật lịch sử riêng tư.',
+      'Mở khóa đầy đủ tính năng cao cấp, mô hình AI mới nhất với tốc độ ưu tiên.',
+      'Kích hoạt trực tiếp qua email hoặc nhận tài khoản dùng ngay sau khi thanh toán payOS.',
+      'Bảo hành trọn thời gian gói đã mua — hỗ trợ xử lý nhanh qua Zalo / Facebook.'
+    ];
+    $('#pd-main-content').innerHTML = `<ul class="pd-perks">${benefits.map(b => `<li><svg><use href="#check"/></svg><span>${escHtml(b)}</span></li>`).join('')}</ul>`;
+  }
+
+  $('#pd-feedback').hidden = true;
+  $('#pd-back').onclick = () => {
+    detailView.hidden = true;
+    if (listView) listView.hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  $('#pd-buy').onclick = () => {
+    detailView.hidden = true;
+    if (opts && opts.onBuy) opts.onBuy(product);
+  };
+  $('#pd-cart').onclick = () => addProductToCart(product.id, product.title, $('#pd-feedback'));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 let cartItems = [];

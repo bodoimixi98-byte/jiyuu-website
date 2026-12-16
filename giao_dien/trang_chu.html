@@ -79,6 +79,7 @@
     </section>
   </div>
 
+  {{DETAIL_VIEW}}
   {{CHECKOUT_VIEW}}
 </main>
 
@@ -142,13 +143,11 @@ let activeTicket = '';
 function renderStoreSections() {
   const cardHandlers = (includeBuyId) => ({
     includeBuyId,
-    onPreview: (p) => {
-      if (p.id === 'aot3-mod' && SLIDES.length) {
-        if (viewer) { viewer.showModal(); showSlide(0); }
-      } else {
-        openCheckoutView(p);
-      }
-    },
+    onPreview: (p) => openProductDetailView(p, {
+      listView: homeView,
+      slides: SLIDES,
+      onBuy: openCheckoutView,
+    }),
     onBuy: openCheckoutView,
     onCart: (p) => addProductToCart(p.id, p.title, feedbackEl),
   });

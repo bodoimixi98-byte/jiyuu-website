@@ -101,6 +101,9 @@ def load_catalog_products(base_dir: Path) -> list[dict[str, Any]]:
             "category": cat,
             "sections": [str(s).strip() for s in sections if str(s).strip()] if isinstance(sections, list) else (["new", "hot"] if cat == "mod" else ["ai"]),
             "tags": [str(t).strip() for t in tags if str(t).strip()] if isinstance(tags, list) else ["Chính chủ", "Bảo hành"],
+            "story": str(item.get("story", "")).strip(),
+            "gameplay": str(item.get("gameplay", "")).strip(),
+            "benefits": item.get("benefits") if isinstance(item.get("benefits"), list) else [],
         })
     return out
 
@@ -220,11 +223,12 @@ def render_page_bytes(
     css_theme = (ui_dir / "tone_xanh_ngoc.css").read_text(encoding="utf-8")
     common_js = (ui_dir / "dung_chung.js").read_text(encoding="utf-8")
     checkout_html = (ui_dir / "khung_thanh_toan.html").read_text(encoding="utf-8")
+    detail_html = (ui_dir / "khung_chi_tiet.html").read_text(encoding="utf-8")
     page_raw = (ui_dir / f"{page_key}.html").read_text(encoding="utf-8")
     head_meta, page_body, page_js = _split_page_sections(page_raw)
 
-    # Nhúng khối thanh toán dùng chung nếu trang có đánh dấu {{CHECKOUT_VIEW}}
-    page_body = page_body.replace("{{CHECKOUT_VIEW}}", checkout_html)
+    # Nhúng khối thanh toán & chi tiết sản phẩm dùng chung
+    page_body = page_body.replace("{{CHECKOUT_VIEW}}", checkout_html).replace("{{DETAIL_VIEW}}", detail_html)
 
     # Định dạng giá tiền Mod (vd: 25.000đ)
     price_text = f"{product_price:,}".replace(",", ".") + "đ"
@@ -246,6 +250,9 @@ def render_page_bytes(
                 "category": "mod",
                 "sections": ["new"],
                 "tags": ["Việt Hóa", "PC / Steam"],
+                "story": "Theo chân Eren Yeager, Mikasa, Armin và Đội Trinh Sát trong cuộc chiến sinh tồn bảo vệ Nhân loại trước các Titan khổng lồ, bám sát cốt truyện 3 mùa đầu với toàn bộ hội thoại & cắt cảnh Việt hóa 100%.",
+                "gameplay": "Hành động chặt chém tốc độ cao cùng Bộ cơ động 3D (ODM Gear): bay lượn giữa tường thành và rừng rậm, căn góc hạ gục gáy Titan, phối hợp đồng đội, nâng cấp vũ khí và mở khóa kỹ năng từng nhân vật.",
+                "benefits": [],
             },
             *load_catalog_products(base_dir),
         ]

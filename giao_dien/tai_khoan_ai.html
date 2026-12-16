@@ -14,6 +14,7 @@
     <div class="catalog-grid" id="ai-catalog-grid"></div>
   </section>
 
+  {{DETAIL_VIEW}}
   {{CHECKOUT_VIEW}}
 </main>
 <!-- JS -->
@@ -33,7 +34,10 @@ let selectedProduct = null;
 
 // --- 1. Hiển thị danh sách thẻ gói Tài khoản AI Pro dùng bộ dựng thẻ chung ---
 renderProductCards(grid, PRODUCTS, {
-  onPreview: openCheckoutView,
+  onPreview: (p) => openProductDetailView(p, {
+    listView: catalogView,
+    onBuy: openCheckoutView,
+  }),
   onBuy: openCheckoutView,
   onCart: (p) => addProductToCart(p.id, p.title, feedbackEl),
 });

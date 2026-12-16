@@ -1,0 +1,53 @@
+<!-- KHỐI CHI TIẾT SẢN PHẨM DÙNG CHUNG (TÁCH BIỆT PHONG CÁCH JIYU XANH NGỌC) -->
+<section class="detail-view wrap" id="product-detail-view" hidden>
+  <div class="co-top">
+    <button type="button" class="co-back" id="pd-back">
+      <svg><use href="#left"/></svg><span>Quay lại danh sách</span>
+    </button>
+    <div class="pd-badges" id="pd-tags"></div>
+  </div>
+
+  <!-- Khối đầu: Trình diễn ảnh/slide + hộp mua nhanh tích hợp ngang -->
+  <div class="pd-hero jade-card">
+    <div class="pd-media">
+      <div class="pd-stage">
+        <img id="pd-img" src="" alt="">
+        <button type="button" class="round prev" id="pd-prev" aria-label="Ảnh trước" hidden><svg><use href="#left"/></svg></button>
+        <button type="button" class="round next" id="pd-next" aria-label="Ảnh sau" hidden><svg><use href="#right"/></svg></button>
+        <span class="counter" id="pd-counter" hidden><svg><use href="#images"/></svg><span id="pd-pos">1 / 5</span></span>
+      </div>
+    </div>
+
+    <div class="pd-summary">
+      <p class="eyebrow" id="pd-eyebrow"><svg><use href="#dove-logo"/></svg><span>Jiyu Store</span></p>
+      <h1 id="pd-title">Chi tiết sản phẩm</h1>
+      <p class="lead" id="pd-note"></p>
+      <div class="pd-price-box">
+        <span>Giá ưu đãi</span>
+        <strong id="pd-price">0₫</strong>
+      </div>
+      <div class="pd-actions">
+        <button type="button" class="btn primary full" id="pd-buy"><svg><use href="#bag"/></svg>Mua ngay qua payOS</button>
+        <button type="button" class="btn secondary full" id="pd-cart">+ Thêm vào giỏ hàng</button>
+      </div>
+      <p class="fine" id="pd-feedback" hidden></p>
+    </div>
+  </div>
+
+  <!-- Khối bento bên dưới: Cốt truyện & Lối chơi (Game) hoặc Quyền lợi (Tài khoản AI) -->
+  <div class="pd-bento">
+    <article class="jade-card pd-card" id="pd-main-card">
+      <h2 class="jade-heading" id="pd-main-heading">Thông tin chi tiết</h2>
+      <div id="pd-main-content" class="pd-content"></div>
+    </article>
+
+    <aside class="jade-card pd-card">
+      <h2 class="jade-heading">Quyền lợi &amp; Cam kết Jiyu</h2>
+      <ul class="pd-perks" id="pd-perks">
+        <li><svg><use href="#check"/></svg><span>Thanh toán VietQR payOS tự động 24/7, xác nhận trong vài giây.</span></li>
+        <li><svg><use href="#mail"/></svg><span>Tự động gửi thông tin đơn hàng &amp; link tải về email cá nhân.</span></li>
+        <li><svg><use href="#lock"/></svg><span>Bảo hành &amp; hỗ trợ trực tiếp 1-1 qua Zalo 0777 921 538 / Facebook.</span></li>
+      </ul>
+    </aside>
+  </div>
+</section>

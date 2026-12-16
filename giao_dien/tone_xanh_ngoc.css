@@ -82,6 +82,7 @@ svg { width: 1.25rem; height: 1.25rem; stroke: currentColor; stroke-width: 1.8; 
 }
 
 /* Tiêu đề gạch chéo xanh ngọc */
+.jade-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; font-size: clamp(1.22rem, 1.65vw, 1.5rem); }
 .jade-heading::before, .lower h2::before, .seo-info h2::before, .catalog-head h1::before, .auth-brand-card h1::before {
   display: inline-block; content: ""; width: 5px; height: .85em; transform: skew(-21deg);
   margin-left: 5px; background: var(--jade); box-shadow: 8px 0 var(--jade);
@@ -253,6 +254,28 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .catalog-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .catalog-tag { padding: 3px 9px; border-radius: 7px; font-size: .74rem; font-weight: 600; background: #0d2b2b; color: #b9f5e6; border: 1px solid #46edc533; }
 .catalog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 15px 15px; }
+
+/* Khối chi tiết sản phẩm phong cách Jiyu (bố cục bento ngang khác biệt) */
+.detail-view { padding: clamp(22px, 2.8vw, 38px) 0 64px; }
+.pd-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.pd-hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, .95fr); gap: clamp(20px, 2.6vw, 34px); padding: clamp(18px, 2.4vw, 28px); align-items: center; }
+.pd-stage { position: relative; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; background: #091518; border: 1px solid var(--vien-ngoc); }
+.pd-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pd-stage .round { position: absolute; z-index: 2; }
+.pd-summary { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pd-summary h1 { margin: 0; font-size: clamp(1.55rem, 2.2vw, 2.15rem); letter-spacing: -.03em; }
+.pd-price-box { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px; border-radius: 12px; background: #081518; border: 1px solid var(--vien-ngoc); }
+.pd-price-box span { color: var(--muted); font-size: .92rem; }
+.pd-price-box strong { color: var(--jade); font-size: clamp(1.45rem, 2vw, 1.85rem); }
+.pd-actions { display: grid; gap: 10px; }
+.pd-bento { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .85fr); gap: clamp(18px, 2.4vw, 28px); margin-top: 22px; }
+.pd-card { padding: clamp(20px, 2.4vw, 28px); }
+.pd-content { display: grid; gap: 16px; color: #d1e5e2; font-size: .96rem; line-height: 1.7; }
+.pd-block h3 { margin: 0 0 6px; font-size: 1.04rem; color: var(--jade); }
+.pd-block p { margin: 0; color: #cbe0dd; }
+.pd-perks { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.pd-perks li { display: flex; align-items: flex-start; gap: 10px; color: #d5e7e4; font-size: .94rem; }
+.pd-perks svg { width: 19px; height: 19px; color: var(--jade); margin-top: 3px; flex: none; }
 .catalog-btn { min-height: 39px; padding: 0 10px; border-radius: 9px; font-size: .86rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; transition: background-color .15s, border-color .15s; }
 .catalog-btn-buy { background: var(--jade); color: var(--chu-nut); }
 .catalog-btn-buy:hover { background: var(--hover); }
@@ -401,7 +424,7 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
   nav { gap: 14px; }
   nav a { font-size: .86rem; }
   .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .product, .lower, .seo-info, .co-grid, .auth-shell { grid-template-columns: 1fr; }
+  .product, .lower, .seo-info, .co-grid, .auth-shell, .pd-hero, .pd-bento { grid-template-columns: 1fr; }
   .poster { font-size: 8.7vw; }
   .specs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
   .support .channels { grid-template-columns: 1fr 1fr; }

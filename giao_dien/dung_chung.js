@@ -320,3 +320,75 @@ function renderProductCards(containerEl, products, handlers) {
     };
   });
 }
+
+// --- 7. Mở khung chi tiết sản phẩm (Game: Cốt truyện & Lối chơi | AI: Quyền lợi) ---
+function openProductDetailView(product, opts) {
+  const detailView = $('#product-detail-view');
+  if (!detailView || !product) return;
+  const listView = opts && opts.listView;
+  const slides = (product.id === 'aot3-mod' && opts && Array.isArray(opts.slides)) ? opts.slides : [];
+  let idx = 0;
+
+  if (listView) listView.hidden = true;
+  if ($('#checkout-view')) $('#checkout-view').hidden = true;
+  detailView.hidden = false;
+
+  const isGame = (product.category || 'ai') === 'mod';
+  $('#pd-eyebrow').querySelector('span').textContent = isGame ? 'Game & Mod Việt Hóa · Jiyu' : 'Tài khoản AI Pro · Jiyu';
+  $('#pd-title').textContent = product.title || '';
+  $('#pd-note').textContent = product.note || (isGame ? 'Bản Việt hóa chỉn chu cho PC, đóng dấu bản quyền riêng theo đơn hàng.' : 'Tài khoản bản quyền chính chủ, kích hoạt nhanh và bảo hành trọn gói.');
+  $('#pd-price').textContent = product.price || formatVnd(product.amount);
+
+  const tags = Array.isArray(product.tags) ? product.tags : [];
+  $('#pd-tags').innerHTML = tags.map(t => `<span class="catalog-tag">${escHtml(t)}</span>`).join('');
+
+  const showMedia = (n) => {
+    if (slides.length) {
+      idx = (n + slides.length) % slides.length;
+      $('#pd-img').src = slides[idx].src;
+      $('#pd-img').alt = slides[idx].alt || product.title;
+      $('#pd-pos').textContent = `${idx + 1} / ${slides.length}`;
+    } else {
+      $('#pd-img').src = product.image || '';
+      $('#pd-img').alt = product.title || '';
+    }
+  };
+  const hasSlides = slides.length > 1;
+  $('#pd-prev').hidden = !hasSlides;
+  $('#pd-next').hidden = !hasSlides;
+  $('#pd-counter').hidden = !hasSlides;
+  $('#pd-prev').onclick = () => showMedia(idx - 1);
+  $('#pd-next').onclick = () => showMedia(idx + 1);
+  showMedia(0);
+
+  if (isGame) {
+    $('#pd-main-heading').textContent = 'Cốt truyện & Lối chơi';
+    const story = product.story || 'Trải nghiệm cốt truyện hấp dẫn được Việt hóa chỉn chu giúp bạn nắm trọn từng tình tiết và lời thoại nhân vật.';
+    const gameplay = product.gameplay || 'Lối chơi hành động nhập vai cuốn hút, hỗ trợ đầy đủ giao diện, kỹ năng và hướng dẫn tiếng Việt trên PC.';
+    $('#pd-main-content').innerHTML = `
+      <div class="pd-block"><h3>Cốt truyện</h3><p>${escHtml(story)}</p></div>
+      <div class="pd-block"><h3>Lối chơi</h3><p>${escHtml(gameplay)}</p></div>`;
+  } else {
+    $('#pd-main-heading').textContent = 'Quyền lợi khi mua tài khoản';
+    const benefits = (Array.isArray(product.benefits) && product.benefits.length) ? product.benefits : [
+      'Tài khoản / không gian làm việc bản quyền chính chủ, bảo mật lịch sử riêng tư.',
+      'Mở khóa đầy đủ tính năng cao cấp, mô hình AI mới nhất với tốc độ ưu tiên.',
+      'Kích hoạt trực tiếp qua email hoặc nhận tài khoản dùng ngay sau khi thanh toán payOS.',
+      'Bảo hành trọn thời gian gói đã mua — hỗ trợ xử lý nhanh qua Zalo / Facebook.'
+    ];
+    $('#pd-main-content').innerHTML = `<ul class="pd-perks">${benefits.map(b => `<li><svg><use href="#check"/></svg><span>${escHtml(b)}</span></li>`).join('')}</ul>`;
+  }
+
+  $('#pd-feedback').hidden = true;
+  $('#pd-back').onclick = () => {
+    detailView.hidden = true;
+    if (listView) listView.hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  $('#pd-buy').onclick = () => {
+    detailView.hidden = true;
+    if (opts && opts.onBuy) opts.onBuy(product);
+  };
+  $('#pd-cart').onclick = () => addProductToCart(product.id, product.title, $('#pd-feedback'));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
