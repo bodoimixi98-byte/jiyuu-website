@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080f12">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Đăng nhập &amp; Tài khoản Jiyu — Jiyu</title>
-<meta name="description" content="Đăng nhập hoặc tạo tài khoản Jiyu để lưu giỏ hàng, thanh toán nhiều sản phẩm qua payOS và xem lại lịch sử giao dịch cùng liên kết tải Mod.">
+<meta name="description" content="Đăng nhập hoặc tạo tài khoản Jiyu để lưu giỏ hàng, thanh toán nhiều sản phẩm và xem lại lịch sử giao dịch cùng liên kết tải Mod.">
   <link rel="canonical" href="https://jiyuu.io.vn/dang-nhap.html">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jiyuu.io.vn/dang-nhap.html">
@@ -467,10 +467,15 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .popup p:not(.fine) { color: #d3e4e1; margin-bottom: 16px; font-size: .95rem; }
 
 /* 06. Trang Tài khoản AI Pro & Giao diện thanh toán payOS */
-.catalog { padding: clamp(26px, 3vw, 44px) 0 54px; }
-.catalog-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 22px; }
-.catalog-head h1 { display: flex; align-items: center; gap: 22px; font-size: clamp(1.55rem, 2.2vw, 2.05rem); margin: 0; }
-.catalog-sub { color: var(--muted); font-size: .95rem; margin-top: 4px; }
+.catalog { padding: clamp(22px, 2.6vw, 36px) 0 44px; }
+.store-section { padding: clamp(18px, 2.2vw, 30px) 0; }
+.store-section + .store-section { border-top: 1px solid var(--line); }
+.catalog-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; }
+.catalog-head h1, .store-title { display: flex; align-items: center; gap: 18px; font-size: clamp(1.38rem, 1.95vw, 1.78rem); letter-spacing: -.03em; margin: 0; text-transform: uppercase; }
+.store-title::before { display: inline-block; content: ""; width: 5px; height: .85em; transform: skew(-21deg); margin-left: 5px; background: var(--jade); box-shadow: 8px 0 var(--jade); }
+.store-more { color: var(--jade); font-size: .92rem; font-weight: 700; white-space: nowrap; }
+.store-more:hover { color: var(--hover); text-decoration: underline; }
+.catalog-sub { color: var(--muted); font-size: .93rem; margin-top: 4px; }
 .store-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .filter-pill { padding: 8px 15px; border-radius: 99px; font-size: .88rem; font-weight: 600; background: #0d2023; border: 1px solid var(--vien-ngoc); color: var(--muted); transition: background-color .15s, border-color .15s, color .15s; }
 .filter-pill:hover { border-color: var(--jade); color: var(--text); }
@@ -513,7 +518,7 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .co-card { padding: clamp(20px, 2.4vw, 28px); }
 .co-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .co-change { color: var(--jade); font-size: .88rem; font-weight: 700; }
-.co-hint { margin: -10px 0 16px; font-size: .84rem; color: var(--muted); }
+.co-hint { margin: 0 0 16px; font-size: .84rem; color: var(--muted); }
 .co-table-head { display: flex; justify-content: space-between; font-size: .78rem; font-weight: 700; letter-spacing: .05em; color: var(--muted); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .co-item { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .co-item img { width: 66px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--vien-ngoc); flex: none; }
@@ -530,8 +535,9 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .co-method-head { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: .94rem; }
 .co-method input[type="radio"] { width: 17px; height: 17px; margin: 0; accent-color: var(--jade); }
 .co-badge { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: #103e37; color: var(--jade); font-size: .74rem; font-weight: 700; }
-.co-method-desc { margin: 8px 0 0 27px; font-size: .85rem; color: #b8d0cd; }
-.co-offline-note { margin: 6px 0 0 27px; font-size: .83rem; color: var(--hover); }
+.co-method-desc { display: block; margin: 8px 0 0 27px; font-size: .85rem; font-weight: 400; color: #b8d0cd; }
+.co-method-head input, .co-badge { flex: none; }
+#notice, #notice-refresh, #co-submit, #cart-pay-btn { overflow-wrap: anywhere; white-space: normal; }
 .co-direct-box { display: grid; gap: 12px; }
 .co-trust { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 .co-trust > div { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #0a191c; border: 1px solid #46edc524; font-size: .83rem; color: #cbe0dd; }
@@ -692,7 +698,7 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
       <p class="auth-lead">Đăng nhập một chạm để đồng bộ giỏ hàng giữa Mod Attack on Titan 3 và Tài khoản AI Pro, xem lại mã đơn hàng và tải lại file bất kỳ lúc nào.</p>
       <ul class="auth-benefits">
         <li><svg><use href="#check"/></svg><span>Tự động lưu giữ sản phẩm đã thêm vào giỏ hàng trên mọi thiết bị.</span></li>
-        <li><svg><use href="#check"/></svg><span>Theo dõi trạng thái thanh toán payOS và lịch sử giao dịch chi tiết.</span></li>
+        <li><svg><use href="#check"/></svg><span>Theo dõi trạng thái thanh toán và lịch sử giao dịch chi tiết.</span></li>
         <li><svg><use href="#check"/></svg><span>Nhận lại liên kết tải bản Mod đóng dấu riêng khi cần cài lại máy.</span></li>
       </ul>
     </div>
@@ -722,7 +728,7 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
         </div>
 
         <div class="forgot-box" id="forgot-box" hidden>
-          Vui lòng nhắn tin cho Jiyu qua <a href="https://www.facebook.com/anhmio988/directory_contact_info" target="_blank" rel="noopener noreferrer">Facebook</a> hoặc <a href="https://zalo.me/0777921538" target="_blank" rel="noopener noreferrer">Zalo</a> kèm email đăng ký để được cấp lại mật khẩu nhanh chóng.
+          Nhắn cho Jiyu qua <a href="https://www.facebook.com/anhmio988/directory_contact_info" target="_blank" rel="noopener noreferrer">Facebook</a> hoặc <a href="https://zalo.me/0777921538" target="_blank" rel="noopener noreferrer">Zalo</a> để được hướng dẫn xác minh quyền sở hữu tài khoản. Không gửi mật khẩu, mã OTP hoặc liên kết tải.
         </div>
 
         <button type="submit" class="btn primary full" id="login-submit">Đăng nhập ngay</button>
@@ -790,9 +796,10 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
           <div><label for="cart-email">Email nhận đơn hàng *</label><input id="cart-email" type="email" required placeholder="ten@gmail.com"></div>
           <div><label for="cart-phone">SĐT / Zalo (tuỳ chọn)</label><input id="cart-phone" type="tel" placeholder="09xx xxx xxx"></div>
         </div>
-        <div><label for="cart-note">Ghi chú cho Jiyu</label><input id="cart-note" type="text" placeholder="Ví dụ: nâng cấp tài khoản vào email này..."></div>
-        <div class="cart-total-row"><span>Tổng thanh toán payOS</span><strong id="cart-total-amount">0₫</strong></div>
-        <button type="submit" class="btn primary full" id="cart-pay-btn">Thanh toán toàn bộ giỏ hàng qua payOS</button>
+        <div><label for="cart-note">Ghi chú cho Jiyu</label><input id="cart-note" type="text" maxlength="300" placeholder="Không nhập mật khẩu hay OTP"></div>
+        <div class="cart-total-row"><span>Tổng thanh toán</span><strong id="cart-total-amount">0₫</strong></div>
+        <div class="co-methods" id="payment-methods" role="radiogroup" aria-label="Phương thức thanh toán"></div>
+        <button type="submit" class="btn primary full" id="cart-pay-btn" disabled>Đang kiểm tra thanh toán…</button>
         <p class="auth-status" id="cart-status" role="status"></p>
       </form>
     </div>
@@ -989,15 +996,94 @@ async function syncAuthAndCart(onReady) {
   } catch { if (onReady) onReady(null); }
 }
 
-// --- 5. Gửi yêu cầu tạo đơn thanh toán payOS và chuyển hướng sang trang QR ---
-async function submitPayosCheckout(payload, statusEl, buttonEl, onOffline) {
+// --- 5. Các kênh đang mở trên máy chủ, dùng chung cho mua ngay và giỏ hàng ---
+const paymentOptions = {
+  momo: ['Ví MoMo', 'Mở trang thanh toán MoMo để quét mã QR hoặc thanh toán bằng ví.'],
+  payos: ['Ngân hàng qua payOS', 'Quét VietQR trên trang payOS. Hệ thống tự động kiểm tra giao dịch.']
+};
+
+function selectedMethod() {
+  return $('input[name="co_method"]:checked')?.value || '';
+}
+
+function updateMethodUI() {
+  const method = selectedMethod();
+  const button = $('#co-submit') || $('#cart-pay-btn');
+  const direct = method === 'direct';
+  $$('.co-method').forEach(label => label.classList.toggle('is-selected', label.querySelector('input').checked));
+  if ($('#co-direct-box')) {
+    $('#co-direct-box').hidden = !direct;
+    if (direct) $('#co-copy-msg').value = buildDirectMsg();
+  }
+  button.hidden = direct;
+  button.disabled = !method || direct;
+  button.textContent = method === 'payos' ? 'Thanh toán qua payOS'
+    : method ? 'Xem thông tin chuyển tiền' : 'Chưa có kênh thanh toán';
+}
+
+async function setupPaymentMethods() {
+  const box = $('#payment-methods');
+  let methods = [];
+  try {
+    if (canReachServer) {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        methods = Array.isArray(data.paymentMethods) ? data.paymentMethods : (data.payosConfigured ? ['payos'] : []);
+      }
+    }
+  } catch {}
+  const enabled = Object.keys(paymentOptions).filter(key => methods.includes(key));
+  box.insertAdjacentHTML('afterbegin', enabled.map(key => {
+    const [title, description] = paymentOptions[key];
+    return `<label class="co-method" id="co-method-${key}">
+      <span class="co-method-head">
+        <input type="radio" name="co_method" value="${key}">
+        <span>${title}</span><span class="co-badge">${key === 'payos' ? 'Tự động' : 'Duyệt tay'}</span>
+      </span>
+      <span class="co-method-desc">${description}</span>
+    </label>`;
+  }).join(''));
+  const first = box.querySelector('input');
+  if (first && !selectedMethod()) first.checked = true;
+  const availability = $('#availability');
+  if (availability) availability.textContent = enabled.length
+    ? enabled.map(key => paymentOptions[key][0]).join(' · ')
+    : 'Bạn có thể đặt mua qua Facebook hoặc Zalo.';
+  if (!first) $('#cart-status').textContent = 'Vui lòng liên hệ Jiyu qua Facebook hoặc Zalo để được hỗ trợ.';
+  box.onchange = updateMethodUI;
+  updateMethodUI();
+}
+
+function setupProductCheckout(getProduct) {
+  const form = $('#co-form');
+  form.oninput = () => {
+    if (!$('#co-direct-box').hidden) $('#co-copy-msg').value = buildDirectMsg();
+  };
+  $('#co-copy-btn').onclick = () => copyOrderMessage($('#co-copy-msg'), $('#co-copy-status'));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const product = getProduct();
+    if (!product) return;
+    await submitCheckout({
+      productId: product.id,
+      email: $('#co-email').value.trim(),
+      phone: $('#co-phone').value.trim(),
+      note: $('#co-note').value.trim()
+    }, $('#co-status'), $('#co-submit'));
+  };
+  setupPaymentMethods();
+}
+
+async function submitCheckout(payload, statusEl, buttonEl) {
+  const paymentMethod = selectedMethod();
+  if (buttonEl.disabled || !Object.hasOwn(paymentOptions, paymentMethod)) return;
   if (buttonEl) buttonEl.disabled = true;
-  if (statusEl) { statusEl.classList.remove('is-err'); statusEl.textContent = 'Đang tạo đơn hàng payOS…'; }
+  if (statusEl) { statusEl.classList.remove('is-err'); statusEl.textContent = 'Đang tạo đơn hàng…'; }
   try {
     const res = await fetch('/api/checkout', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, paymentMethod })
     });
-    if (res.status === 503 && onOffline) { await onOffline(); return; }
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Không thể tạo đơn hàng. Hãy liên hệ Jiyu để được hỗ trợ.');
     const safeUrl = isValidPayosUrl(data.checkoutUrl);
@@ -1031,7 +1117,7 @@ function renderProductCards(containerEl, products, handlers) {
       ? `<div class="catalog-tags">${tags.slice(0, 3).map(t => `<span class="catalog-tag">${escHtml(t)}</span>`).join('')}</div>`
       : '';
     const prefix = p.pricePrefix ? `<span class="price-prefix">${escHtml(p.pricePrefix)}</span>` : '';
-    const buyId = p.id === 'aot3-mod' ? ' id="buy"' : '';
+    const buyId = (handlers && handlers.includeBuyId && p.id === 'aot3-mod') ? ' id="buy"' : '';
     return `
       <article class="catalog-card">
         <button type="button" class="catalog-trigger" data-preview="${escHtml(p.id)}">
@@ -1104,7 +1190,7 @@ if (guestItems.length) {
   const totalQ = guestItems.reduce((s, x) => s + Number(x.quantity || 1), 0);
   const banner = $('#guest-cart-banner');
   banner.hidden = false;
-  banner.textContent = `Bạn đang có ${totalQ} sản phẩm trong giỏ tạm. Đăng nhập hoặc đăng ký để lưu vĩnh viễn và thanh toán payOS.`;
+  banner.textContent = `Bạn đang có ${totalQ} sản phẩm trong giỏ tạm. Đăng nhập hoặc đăng ký để lưu giỏ hàng và thanh toán.`;
 }
 
 // --- 2. Xử lý Đăng nhập & Đăng ký qua API ---
@@ -1131,7 +1217,7 @@ async function submitAuth(url, payload, statusEl, submitBtn) {
 $('#login-form').onsubmit = (e) => {
   e.preventDefault();
   submitAuth('/api/auth/login', {
-    identity: $('#login-identity').value.trim(),
+    identifier: $('#login-identity').value.trim(),
     password: $('#login-password').value,
     remember: $('#login-remember').checked
   }, $('#login-status'), $('#login-submit'));
@@ -1148,11 +1234,9 @@ $('#register-form').onsubmit = (e) => {
 };
 
 $('#logout-btn').onclick = async () => {
-  await fetch('/api/auth/logout', { method: 'POST' });
-  currentUser = null;
-  const navAuthLabel = $('#nav-auth-label');
-  if (navAuthLabel) navAuthLabel.textContent = 'Đăng nhập';
-  renderSignedState(null);
+  const res = await fetch('/api/auth/logout', { method: 'POST' });
+  if (res.ok) location.replace('/dang-nhap.html');
+  else alert('Chưa đăng xuất được. Vui lòng thử lại.');
 };
 
 // --- 3. Quản lý Giỏ hàng & Lịch sử đơn hàng khi đã đăng nhập ---
@@ -1199,16 +1283,16 @@ function renderCart(data) {
   box.innerHTML = cartItems.map(it => `
     <div class="cart-item">
       <div class="cart-item-info">
-        <strong>${it.title}</strong>
+        <strong>${escHtml(it.title)}</strong>
         <small>${formatVnd(it.unitAmount ?? it.unitPrice ?? 0)} / sản phẩm</small>
       </div>
       <div class="cart-qty">
-        <button type="button" data-dec="${it.productId}" aria-label="Giảm">−</button>
+        <button type="button" data-dec="${escHtml(it.productId)}" aria-label="Giảm">−</button>
         <span>${it.quantity}</span>
-        <button type="button" data-inc="${it.productId}" aria-label="Tăng">+</button>
+        <button type="button" data-inc="${escHtml(it.productId)}" aria-label="Tăng">+</button>
       </div>
       <div class="cart-item-sub">${formatVnd(it.subtotal)}</div>
-      <button type="button" class="cart-remove" data-del="${it.productId}">Xóa</button>
+      <button type="button" class="cart-remove" data-del="${escHtml(it.productId)}">Xóa</button>
     </div>
   `).join('');
 
@@ -1230,7 +1314,8 @@ $('#clear-cart-btn').onclick = () => mutateCart({ action: 'clear' });
 $('#cart-checkout-form').onsubmit = async (e) => {
   e.preventDefault();
   if (!cartItems.length) return;
-  await submitPayosCheckout({
+  await submitCheckout({
+    fromCart: true,
     items: cartItems.map(it => ({ productId: it.productId, quantity: it.quantity })),
     email: $('#cart-email').value.trim(),
     phone: $('#cart-phone').value.trim(),
@@ -1255,16 +1340,19 @@ async function loadOrders() {
   const clsMap = { PAID: 'status-paid', PENDING: 'status-pending', CANCELLED: 'status-cancelled' };
 
   box.innerHTML = orders.map(o => {
-    const itemsHtml = (o.items || []).map(it => `<li>• ${it.title} × ${it.quantity} — ${formatVnd(it.subtotal)}</li>`).join('');
+    const itemsHtml = (o.items || []).map(it => `<li>• ${escHtml(it.title)} × ${it.quantity} — ${formatVnd(it.subtotal)}</li>`).join('');
     const safeCheckout = o.status === 'PENDING' && o.checkoutUrl ? isValidPayosUrl(o.checkoutUrl) : '';
     const ticket = o.ticket || o.downloadTicket;
-    const dlBtn = (o.status === 'PAID' && ticket)
-      ? `<button type="button" class="btn primary small" data-ticket="${ticket}">Tải Mod (.zip)</button>`
-      : (safeCheckout ? `<a href="${safeCheckout}" class="btn secondary small">Thanh toán tiếp payOS</a>` : '');
+    let dlBtn = '';
+    if (o.status === 'PAID' && ticket) {
+      dlBtn = `<button type="button" class="btn primary small" data-ticket="${escHtml(ticket)}">Tải Mod (.zip)</button>`;
+    } else if (safeCheckout) {
+      dlBtn = `<a href="${escHtml(safeCheckout)}" class="btn secondary small">Thanh toán tiếp payOS</a>`;
+    }
     return `
       <article class="order-card">
         <div class="order-top">
-          <div><strong>Đơn #${o.orderCode}</strong><span class="order-date">${formatDate(o.createdAt)}</span></div>
+          <div><strong>Đơn #${o.orderCode}</strong><span class="order-date">${formatDate(o.createdAt)} · ${escHtml(paymentOptions[o.paymentMethod]?.[0] || 'payOS')}</span></div>
           <span class="status-pill ${clsMap[o.status] || 'status-cancelled'}">${labelMap[o.status] || o.status}</span>
         </div>
         <ul class="order-items">${itemsHtml}</ul>
@@ -1306,6 +1394,7 @@ async function renderSignedState(user) {
   if (location.hash === '#lich-su') switchAccountTab('orders');
 }
 
+setupPaymentMethods();
 syncAuthAndCart(renderSignedState);
   </script>
 </body>

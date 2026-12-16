@@ -1,43 +1,62 @@
 <!-- HEAD -->
 <title>Mod Việt Hóa Attack on Titan 3 (PC) — Jiyu</title>
-<meta name="description" content="Cửa hàng Jiyu: Mod Việt Hóa Attack on Titan 3 (PC) và Tài khoản AI Pro chính chủ. Thanh toán VietQR payOS tự động 24/7, nhận hàng ngay lập tức.">
+<meta name="description" content="Cửa hàng Jiyu: Mod Việt Hóa Attack on Titan 3 (PC) và Tài khoản AI Pro chính chủ. Chọn phương thức thanh toán và theo dõi đơn hàng tại Jiyu.">
 <!-- BODY -->
 <main id="noi-dung">
   <div id="trang-chu-view">
-    <!-- 1. Lưới sản phẩm nổi bật dạng thẻ tone xanh ngọc (mô phỏng Tedi Shop) -->
-    <section class="catalog wrap" id="tong-quan">
-      <div class="catalog-head">
-        <div>
-          <h1>Sản phẩm nổi bật</h1>
-          <p class="catalog-sub" id="availability">Thanh toán VietQR payOS tự động 24/7 — nhận link tải &amp; kích hoạt nhanh.</p>
-        </div>
-        <div class="store-filters" role="group" aria-label="Lọc theo danh mục">
-          <button type="button" class="filter-pill" data-cat="all" aria-pressed="true">Tất cả</button>
-          <button type="button" class="filter-pill" data-cat="mod" aria-pressed="false">Mod Việt Hóa</button>
-          <button type="button" class="filter-pill" data-cat="ai" aria-pressed="false">Tài khoản AI Pro</button>
-        </div>
-      </div>
-
+    <div class="catalog wrap" id="tong-quan">
+      <p class="catalog-sub" id="availability" style="margin:0 0 8px">Chọn sản phẩm để thanh toán qua payOS và nhận hàng nhanh.</p>
       <p class="catalog-feedback" id="catalog-feedback" hidden></p>
 
-      <!-- Thẻ mẫu đầu tiên dựng sẵn cho SEO / trình duyệt chưa chạy JS; JS sẽ tự nạp toàn bộ sản phẩm -->
-      <div class="catalog-grid" id="store-grid">
-        <article class="catalog-card">
-          <button type="button" class="catalog-trigger" data-preview="aot3-mod">
-            <div class="catalog-thumb"><img src="{{GALLERY_IMG_0}}" alt="Mod Việt Hóa Attack on Titan 3 (PC)"></div>
-            <div class="catalog-body">
-              <h2 class="catalog-title">Mod Việt Hóa Attack on Titan 3 (PC)</h2>
-              <p class="catalog-price"><strong>{{PRICE_TEXT}}</strong></p>
-              <div class="catalog-tags"><span class="catalog-tag">Việt Hóa</span><span class="catalog-tag">PC / Steam</span></div>
+      <!-- 1. Mục SẢN PHẨM MỚI RA MẮT -->
+      <section class="store-section" id="san-pham-moi">
+        <div class="catalog-head">
+          <h1>Sản phẩm mới ra mắt</h1>
+        </div>
+        <!-- Thẻ mẫu đầu tiên dựng sẵn cho SEO / trình duyệt chưa chạy JS; JS sẽ tự nạp toàn bộ từng mục -->
+        <div class="catalog-grid" id="grid-new">
+          <article class="catalog-card">
+            <button type="button" class="catalog-trigger" data-preview="aot3-mod">
+              <div class="catalog-thumb"><img src="{{GALLERY_IMG_0}}" alt="Mod Việt Hóa Attack on Titan 3 (PC)"></div>
+              <div class="catalog-body">
+                <h2 class="catalog-title">Mod Việt Hóa Attack on Titan 3 (PC)</h2>
+                <p class="catalog-price"><strong>{{PRICE_TEXT}}</strong></p>
+                <div class="catalog-tags"><span class="catalog-tag">Việt Hóa</span><span class="catalog-tag">PC / Steam</span></div>
+              </div>
+            </button>
+            <div class="catalog-actions">
+              <button type="button" class="catalog-btn catalog-btn-buy" id="buy" data-buy="aot3-mod">Mua ngay</button>
+              <button type="button" class="catalog-btn catalog-btn-cart" data-cart="aot3-mod">+ Giỏ hàng</button>
             </div>
-          </button>
-          <div class="catalog-actions">
-            <button type="button" class="catalog-btn catalog-btn-buy" id="buy" data-buy="aot3-mod">Mua ngay</button>
-            <button type="button" class="catalog-btn catalog-btn-cart" data-cart="aot3-mod">+ Giỏ hàng</button>
-          </div>
-        </article>
-      </div>
-    </section>
+          </article>
+        </div>
+      </section>
+
+      <!-- 2. Mục GAME HOT -->
+      <section class="store-section" id="game-hot">
+        <div class="catalog-head">
+          <h2 class="store-title">Game Hot</h2>
+        </div>
+        <div class="catalog-grid" id="grid-hot"></div>
+      </section>
+
+      <!-- 3. Mục SẢN PHẨM BÁN CHẠY -->
+      <section class="store-section" id="ban-chay">
+        <div class="catalog-head">
+          <h2 class="store-title">Sản phẩm bán chạy</h2>
+        </div>
+        <div class="catalog-grid" id="grid-best"></div>
+      </section>
+
+      <!-- 4. Mục TÀI KHOẢN AI PRO & BUSINESS (tách riêng khỏi phần game/mod phía trên) -->
+      <section class="store-section" id="tai-khoan-ai">
+        <div class="catalog-head">
+          <h2 class="store-title">Tài khoản AI Pro &amp; Business</h2>
+          <a href="/tai-khoan-ai.html" class="store-more">Xem tất cả →</a>
+        </div>
+        <div class="catalog-grid" id="grid-ai"></div>
+      </section>
+    </div>
 
     <!-- 2. Hướng dẫn mua & kênh hỗ trợ -->
     <section class="lower wrap">
@@ -45,8 +64,8 @@
         <h2>Hướng dẫn mua &amp; nhận hàng</h2>
         <ol>
           <li>Chọn sản phẩm ở danh sách trên, bấm <strong>Mua ngay</strong> hoặc thêm nhiều món vào <strong>Giỏ hàng</strong>.</li>
-          <li>Nhập email nhận hàng và xác nhận chuyển hướng sang trang thanh toán VietQR của payOS.</li>
-          <li>Quét mã QR chuyển khoản đúng số tiền — hệ thống tự mở khóa link tải Mod và gửi email tự động.</li>
+          <li>Nhập email nhận hàng và chọn phương thức thanh toán.</li>
+          <li>Kiểm tra tên người nhận, số tiền và nội dung chuyển tiền. Giữ mã đơn để tra cứu.</li>
           <li>Với gói Tài khoản AI Pro, Jiyu sẽ gửi thông tin kích hoạt chính chủ ngay qua email/Zalo của bạn.</li>
         </ol>
       </div>
@@ -68,7 +87,7 @@
       </div>
       <div class="faq-list">
         <details><summary>Bản Mod Việt Hóa Attack on Titan 3 gồm những gì?</summary><p>Dịch đầy đủ cốt truyện chính, phụ đề cắt cảnh, menu cài đặt, mô tả kỹ năng, vật phẩm và giao diện chiến đấu.</p></details>
-        <details><summary>Thanh toán xong bao lâu thì nhận được link tải?</summary><p>Ngay lập tức. Sau khi chuyển khoản VietQR payOS thành công, trang web tự mở khung tải Mod, gửi mail tự động và lưu vào lịch sử tài khoản.</p></details>
+        <details><summary>Thanh toán xong bao lâu thì nhận được link tải?</summary><p>Link tải mở sau khi thanh toán được xác nhận. Với MoMo cá nhân hoặc chuyển khoản trực tiếp, Jiyu cần kiểm tra tiền vào tài khoản trước. Nếu đã chuyển, bạn không cần chuyển lại.</p></details>
         <details><summary>Nếu cài đặt gặp lỗi thì sao?</summary><p>Bạn chỉ cần nhắn cho Jiyu qua Facebook hoặc Zalo kèm mã đơn hàng để được hỗ trợ kiểm tra từ xa miễn phí.</p></details>
       </div>
     </section>
@@ -89,12 +108,13 @@
   </div>
 </dialog>
 
-<!-- Hộp thoại nhận link tải Mod sau khi thanh toán payOS -->
+<!-- Hộp thoại nhận link tải Mod sau khi thanh toán -->
 <dialog class="popup" id="notice" aria-labelledby="notice-title">
   <button type="button" class="round close" id="notice-close" aria-label="Đóng thông báo"><svg><use href="#close"/></svg></button>
   <h2 id="notice-title">Đang kiểm tra đơn hàng…</h2>
-  <p id="notice-desc">Hệ thống đang xác nhận giao dịch từ payOS.</p>
+  <p id="notice-desc">Đang lấy thông tin thanh toán.</p>
   <p class="fine" id="notice-meta" style="text-align:left;margin:0 0 14px"></p>
+  <button type="button" class="btn secondary full" id="notice-refresh" hidden>Kiểm tra thanh toán</button>
   <button type="button" class="btn primary full" id="download" hidden>Tải xuống Mod Việt Hóa (.zip)</button>
   <p class="auth-status" id="notice-status" role="status"></p>
 </dialog>
@@ -109,7 +129,6 @@ const STORE_PRODUCTS = (() => {
 
 const homeView = $('#trang-chu-view');
 const coView = $('#checkout-view');
-const gridEl = $('#store-grid');
 const feedbackEl = $('#catalog-feedback');
 const viewer = $('.viewer');
 const viewerImg = $('#viewer-img');
@@ -117,16 +136,13 @@ const viewerCount = $('#count');
 const viewerCap = $('#caption');
 
 let slideIndex = 0;
-let activeCategory = 'all';
 let selectedProduct = STORE_PRODUCTS[0] || { id: 'aot3-mod', title: 'Mod Việt Hóa Attack on Titan 3 (PC)', amount: PRODUCT_PRICE };
 let activeTicket = '';
 
-// --- 1. Hiển thị lưới thẻ sản phẩm đồng bộ & bộ lọc danh mục ---
-function renderStoreGrid() {
-  const list = activeCategory === 'all'
-    ? STORE_PRODUCTS
-    : STORE_PRODUCTS.filter(p => (p.category || 'ai') === activeCategory);
-  renderProductCards(gridEl, list, {
+// --- 1. Hiển thị 4 danh sách sản phẩm theo đúng thứ tự: Mới ra mắt -> Game Hot -> Bán chạy -> AI Pro & Business ---
+function renderStoreSections() {
+  const cardHandlers = (includeBuyId) => ({
+    includeBuyId,
     onPreview: (p) => {
       if (p.id === 'aot3-mod' && SLIDES.length) {
         if (viewer) { viewer.showModal(); showSlide(0); }
@@ -137,15 +153,15 @@ function renderStoreGrid() {
     onBuy: openCheckoutView,
     onCart: (p) => addProductToCart(p.id, p.title, feedbackEl),
   });
-}
 
-$$('.filter-pill').forEach(btn => {
-  btn.onclick = () => {
-    activeCategory = btn.dataset.cat || 'all';
-    $$('.filter-pill').forEach(x => x.setAttribute('aria-pressed', String(x === btn)));
-    renderStoreGrid();
-  };
-});
+  const bySection = (sec, fallbackCat) =>
+    STORE_PRODUCTS.filter(p => Array.isArray(p.sections) ? p.sections.includes(sec) : (p.category || 'ai') === fallbackCat);
+
+  renderProductCards($('#grid-new'), bySection('new', 'mod'), cardHandlers(true));
+  renderProductCards($('#grid-hot'), bySection('hot', 'mod'), cardHandlers(false));
+  renderProductCards($('#grid-best'), bySection('best', 'mod'), cardHandlers(false));
+  renderProductCards($('#grid-ai'), bySection('ai', 'ai'), cardHandlers(false));
+}
 
 // --- 2. Hộp thoại xem 5 ảnh Mod AOT 3 ---
 function showSlide(next) {
@@ -169,20 +185,7 @@ $('#viewer-buy').onclick = () => {
 };
 if (viewer) viewer.onclick = (e) => { if (e.target === viewer) viewer.close(); };
 
-// --- 3. Kiểm tra trạng thái máy chủ thanh toán ---
-async function checkAvailability() {
-  if (!canReachServer) return;
-  try {
-    const res = await fetch('/api/health', { cache: 'no-store' });
-    if (!res.ok) return;
-    const data = await res.json();
-    const ready = Boolean(data.configured);
-    $('#co-payos-offline').hidden = ready;
-    if (!ready) $('#availability').textContent = 'Thanh toán payOS đang tạm bảo trì — bạn có thể đặt qua Facebook/Zalo.';
-  } catch {}
-}
-
-// --- 4. Giao diện thanh toán payOS cho sản phẩm bất kỳ đã chọn ---
+// --- 4. Giao diện thanh toán cho sản phẩm bất kỳ đã chọn ---
 function buildDirectMsg() {
   if (!selectedProduct) return '';
   const email = ($('#co-email').value || '').trim() || '(chưa nhập)';
@@ -195,16 +198,6 @@ function buildDirectMsg() {
     phone ? `- SĐT/Zalo: ${phone}` : '',
     note ? `- Ghi chú: ${note}` : ''
   ].filter(Boolean).join('\n');
-}
-
-function updateMethodUI() {
-  const selected = $('input[name="co_method"]:checked');
-  const isDirect = selected && selected.value === 'direct';
-  $('#co-method-payos').classList.toggle('is-selected', !isDirect);
-  $('#co-method-direct').classList.toggle('is-selected', isDirect);
-  $('#co-direct-box').hidden = !isDirect;
-  $('#co-submit').hidden = isDirect;
-  if (isDirect) $('#co-copy-msg').value = buildDirectMsg();
 }
 
 function openCheckoutView(product) {
@@ -233,25 +226,7 @@ function closeCheckoutView() {
 }
 
 $('#co-back').onclick = $('#co-change').onclick = closeCheckoutView;
-$$('input[name="co_method"]').forEach(r => { r.onchange = updateMethodUI; });
-['#co-email', '#co-phone', '#co-note'].forEach(sel => { $(sel).addEventListener('input', () => { if (!$('#co-direct-box').hidden) $('#co-copy-msg').value = buildDirectMsg(); }); });
-$('#co-copy-btn').onclick = () => copyOrderMessage($('#co-copy-msg'), $('#co-copy-status'));
-
-$('#co-form').onsubmit = async (e) => {
-  e.preventDefault();
-  if (!selectedProduct) return;
-  await submitPayosCheckout({
-    productId: selectedProduct.id,
-    quantity: 1,
-    email: $('#co-email').value.trim(),
-    phone: $('#co-phone').value.trim(),
-    note: $('#co-note').value.trim()
-  }, $('#co-status'), $('#co-submit'), () => {
-    $('#co-payos-offline').hidden = false;
-    $('input[name="co_method"][value="direct"]').checked = true;
-    updateMethodUI();
-  });
-};
+setupProductCheckout(() => selectedProduct);
 
 // --- 5. Xử lý khi khách thanh toán xong & quay về từ payOS ---
 const notice = $('#notice');
@@ -286,14 +261,18 @@ async function downloadFileWithTicket() {
 }
 downloadBtn.onclick = downloadFileWithTicket;
 
+const refreshPayment = $('#notice-refresh');
+refreshPayment.onclick = () => checkOrderStatus();
+
 async function checkOrderStatus() {
   const params = new URLSearchParams(location.search);
   const hashTicket = new URLSearchParams(location.hash.replace(/^#/, '')).get('nhan');
   const don = params.get('don');
   const orderCode = params.get('orderCode') || '';
 
-  if (hashTicket) {
+  if (hashTicket && /^\d{1,15}\.[a-f0-9]{64}$/.test(hashTicket)) {
     activeTicket = hashTicket;
+    history.replaceState(null, '', location.pathname);
     notice.showModal();
     $('#notice-title').textContent = 'Liên kết tải Mod đã sẵn sàng';
     $('#notice-desc').textContent = 'Nhấn nút bên dưới để tải bản Mod Việt Hóa Attack on Titan 3 của bạn.';
@@ -301,40 +280,61 @@ async function checkOrderStatus() {
     downloadBtn.hidden = false;
     return;
   }
-  if (!don) return;
+  if (!['xong', 'huy', 'chuyen'].includes(don)) return;
 
-  notice.showModal();
+  if (!notice.open) notice.showModal();
   if (don === 'huy') {
     $('#notice-title').textContent = 'Đã hủy thanh toán';
     $('#notice-desc').textContent = 'Bạn đã hủy giao dịch trên payOS. Có thể đặt lại bất cứ lúc nào.';
     return;
   }
-  if (don === 'xong' && orderCode && canReachServer) {
+  if (/^\d{1,15}$/.test(orderCode) && canReachServer) {
+    refreshPayment.disabled = true;
+    $('#notice-status').textContent = 'Đang kiểm tra…';
     try {
       const res = await fetch(`/api/order-status?orderCode=${encodeURIComponent(orderCode)}`, { cache: 'no-store' });
       const data = await res.json();
+      $('#notice-status').textContent = '';
+      $('#transfer-info').hidden = true;
+      if (!res.ok) {
+        $('#notice-title').textContent = 'Chưa kiểm tra được đơn';
+        $('#notice-desc').textContent = data.error || 'Vui lòng mở lại trên trình duyệt đã đặt mua.';
+        refreshPayment.hidden = false;
+        return;
+      }
+      refreshPayment.hidden = data.status !== 'PENDING';
       const ticket = data.ticket || data.downloadTicket;
-      if (res.ok && data.status === 'PAID' && ticket) {
+      if (data.status === 'PAID' && ticket) {
         activeTicket = ticket;
         $('#notice-title').textContent = 'Thanh toán thành công!';
         $('#notice-desc').textContent = 'Cảm ơn bạn đã ủng hộ Jiyu. Bạn có thể tải Mod ngay bên dưới.';
         $('#notice-meta').textContent = `Mã đơn: #${data.orderCode}${data.watermarkId ? ' · Mã đánh dấu: ' + data.watermarkId : ''}`;
         downloadBtn.hidden = false;
-      } else if (res.ok && data.status === 'PAID') {
+      } else if (data.status === 'PAID') {
         $('#notice-title').textContent = 'Đã thanh toán đơn hàng #' + data.orderCode;
         $('#notice-desc').textContent = 'Đơn tài khoản/dịch vụ đã được ghi nhận và sẽ được kích hoạt qua email của bạn.';
+      } else if (data.status === 'CANCELLED') {
+        $('#notice-title').textContent = 'Đơn đã hủy hoặc hết hạn';
+        $('#notice-desc').textContent = 'Nếu đã chuyển tiền, vui lòng liên hệ Jiyu kèm mã đơn.';
       } else {
         $('#notice-title').textContent = 'Đang chờ xác nhận thanh toán';
         $('#notice-desc').textContent = 'payOS đang xử lý giao dịch. Vui lòng tải lại trang sau vài giây.';
       }
     } catch {
+      refreshPayment.hidden = false;
+      $('#transfer-info').hidden = true;
+      $('#notice-status').textContent = '';
       $('#notice-title').textContent = 'Chưa kiểm tra được đơn hàng';
       $('#notice-desc').textContent = 'Vui lòng giữ lại mã đơn và liên hệ Jiyu nếu cần hỗ trợ.';
+    } finally {
+      refreshPayment.disabled = false;
     }
+  } else {
+    $('#notice-title').textContent = 'Không thể kiểm tra đơn';
+    $('#notice-desc').textContent = 'Vui lòng kiểm tra lại đường dẫn.';
   }
 }
 
-renderStoreGrid();
+renderStoreSections();
 syncAuthAndCart();
-checkAvailability();
 checkOrderStatus();

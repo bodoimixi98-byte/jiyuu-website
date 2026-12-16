@@ -224,10 +224,15 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .popup p:not(.fine) { color: #d3e4e1; margin-bottom: 16px; font-size: .95rem; }
 
 /* 06. Trang Tài khoản AI Pro & Giao diện thanh toán payOS */
-.catalog { padding: clamp(26px, 3vw, 44px) 0 54px; }
-.catalog-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 22px; }
-.catalog-head h1 { display: flex; align-items: center; gap: 22px; font-size: clamp(1.55rem, 2.2vw, 2.05rem); margin: 0; }
-.catalog-sub { color: var(--muted); font-size: .95rem; margin-top: 4px; }
+.catalog { padding: clamp(22px, 2.6vw, 36px) 0 44px; }
+.store-section { padding: clamp(18px, 2.2vw, 30px) 0; }
+.store-section + .store-section { border-top: 1px solid var(--line); }
+.catalog-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; }
+.catalog-head h1, .store-title { display: flex; align-items: center; gap: 18px; font-size: clamp(1.38rem, 1.95vw, 1.78rem); letter-spacing: -.03em; margin: 0; text-transform: uppercase; }
+.store-title::before { display: inline-block; content: ""; width: 5px; height: .85em; transform: skew(-21deg); margin-left: 5px; background: var(--jade); box-shadow: 8px 0 var(--jade); }
+.store-more { color: var(--jade); font-size: .92rem; font-weight: 700; white-space: nowrap; }
+.store-more:hover { color: var(--hover); text-decoration: underline; }
+.catalog-sub { color: var(--muted); font-size: .93rem; margin-top: 4px; }
 .store-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .filter-pill { padding: 8px 15px; border-radius: 99px; font-size: .88rem; font-weight: 600; background: #0d2023; border: 1px solid var(--vien-ngoc); color: var(--muted); transition: background-color .15s, border-color .15s, color .15s; }
 .filter-pill:hover { border-color: var(--jade); color: var(--text); }
@@ -270,7 +275,7 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .co-card { padding: clamp(20px, 2.4vw, 28px); }
 .co-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .co-change { color: var(--jade); font-size: .88rem; font-weight: 700; }
-.co-hint { margin: -10px 0 16px; font-size: .84rem; color: var(--muted); }
+.co-hint { margin: 0 0 16px; font-size: .84rem; color: var(--muted); }
 .co-table-head { display: flex; justify-content: space-between; font-size: .78rem; font-weight: 700; letter-spacing: .05em; color: var(--muted); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .co-item { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .co-item img { width: 66px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--vien-ngoc); flex: none; }
@@ -287,8 +292,9 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .co-method-head { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: .94rem; }
 .co-method input[type="radio"] { width: 17px; height: 17px; margin: 0; accent-color: var(--jade); }
 .co-badge { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: #103e37; color: var(--jade); font-size: .74rem; font-weight: 700; }
-.co-method-desc { margin: 8px 0 0 27px; font-size: .85rem; color: #b8d0cd; }
-.co-offline-note { margin: 6px 0 0 27px; font-size: .83rem; color: var(--hover); }
+.co-method-desc { display: block; margin: 8px 0 0 27px; font-size: .85rem; font-weight: 400; color: #b8d0cd; }
+.co-method-head input, .co-badge { flex: none; }
+#notice, #notice-refresh, #co-submit, #cart-pay-btn { overflow-wrap: anywhere; white-space: normal; }
 .co-direct-box { display: grid; gap: 12px; }
 .co-trust { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 .co-trust > div { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #0a191c; border: 1px solid #46edc524; font-size: .83rem; color: #cbe0dd; }

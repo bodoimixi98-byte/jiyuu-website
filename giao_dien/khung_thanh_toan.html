@@ -1,4 +1,4 @@
-<!-- KHỐI GIAO DIỆN THANH TOÁN PAYOS DÙNG CHUNG (TRANG CHỦ & TÀI KHOẢN AI) -->
+<!-- KHỐI GIAO DIỆN THANH TOÁN DÙNG CHUNG (TRANG CHỦ & TÀI KHOẢN AI) -->
 <section class="checkout-view wrap" id="checkout-view" hidden>
   <!-- Thanh tiến trình 3 bước -->
   <div class="co-steps" id="co-steps" aria-label="Tiến trình thanh toán">
@@ -6,7 +6,7 @@
     <span class="co-step-sep" aria-hidden="true"></span>
     <span class="co-step is-active" id="co-step-2"><span class="co-step-num">2</span>Thanh toán &amp; nhận hàng</span>
     <span class="co-step-sep" aria-hidden="true"></span>
-    <span class="co-step" id="co-step-3"><span class="co-step-num">3</span>Hoàn tất trên payOS</span>
+    <span class="co-step" id="co-step-3"><span class="co-step-num">3</span>Xác nhận đơn</span>
   </div>
 
   <!-- Thanh tiêu đề & nút quay lại -->
@@ -21,7 +21,7 @@
     <!-- CỘT TRÁI: Thông tin nhận hàng & chọn phương thức thanh toán -->
     <form class="co-card" id="co-form">
       <h2 style="font-size:1.18rem;margin-bottom:6px">Thông tin nhận hàng</h2>
-      <p class="co-hint">Email dùng để lưu lịch sử đơn và gửi liên kết tải / thông tin kích hoạt.</p>
+      <p class="co-hint">Kiểm tra kỹ email để nhận liên kết tải hoặc thông tin kích hoạt. Không nhập mật khẩu hay OTP vào ghi chú.</p>
 
       <label for="co-email">Email nhận hàng *</label>
       <input id="co-email" type="email" required autocomplete="email" placeholder="ten@gmail.com">
@@ -30,20 +30,10 @@
       <input id="co-phone" type="tel" autocomplete="tel" placeholder="09xx xxx xxx">
 
       <label for="co-note">Ghi chú cho Jiyu (tuỳ chọn)</label>
-      <textarea id="co-note" rows="2" placeholder="Ví dụ: cần hướng dẫn cài đặt hoặc nâng cấp vào email khác..."></textarea>
+      <textarea id="co-note" rows="2" maxlength="300" placeholder="Ví dụ, mình cần hướng dẫn cài đặt"></textarea>
 
       <!-- Chọn phương thức thanh toán -->
-      <div class="co-methods" role="radiogroup" aria-label="Phương thức thanh toán">
-        <label class="co-method is-selected" id="co-method-payos">
-          <span class="co-method-head">
-            <input type="radio" name="co_method" value="payos" checked>
-            <span>Chuyển khoản 24/7 — payOS</span>
-            <span class="co-badge">VietQR</span>
-          </span>
-          <p class="co-method-desc">Mở trang thanh toán riêng của payOS với mã VietQR, xác nhận tự động trong vài giây.</p>
-          <p class="co-offline-note" id="co-payos-offline" hidden>Máy chủ thanh toán đang tạm nghỉ. Vui lòng chọn Đặt mua trực tiếp bên dưới.</p>
-        </label>
-
+      <div class="co-methods" id="payment-methods" role="radiogroup" aria-label="Phương thức thanh toán">
         <label class="co-method" id="co-method-direct">
           <span class="co-method-head">
             <input type="radio" name="co_method" value="direct">
@@ -66,7 +56,7 @@
         </div>
       </div>
 
-      <button type="submit" class="btn primary full" id="co-submit">Đặt hàng &amp; Thanh toán qua payOS</button>
+      <button type="submit" class="btn primary full" id="co-submit" disabled>Đang kiểm tra thanh toán…</button>
       <p class="auth-status" id="co-status" role="status"></p>
 
       <div class="co-trust">

@@ -1,13 +1,13 @@
 <!-- HEAD -->
 <title>Tài khoản AI Pro bản quyền giá tốt — Jiyu</title>
-<meta name="description" content="Mua Tài khoản AI Pro chính chủ (ChatGPT Business, Cursor, Claude, Gemini...) giá tốt tại Jiyu. Thanh toán VietQR payOS tự động 24/7, bảo hành trọn thời gian sử dụng.">
+<meta name="description" content="Mua Tài khoản AI Pro chính chủ (ChatGPT Business, Cursor, Claude, Gemini...) giá tốt tại Jiyu. Theo dõi đơn hàng và nhận thông tin kích hoạt qua email.">
 <!-- BODY -->
 <main id="noi-dung">
   <section class="catalog wrap" id="catalog-view">
     <div class="catalog-head">
       <div>
         <h1>Tài khoản AI Pro</h1>
-        <p class="catalog-sub">Nâng cấp bản quyền chính chủ · Thanh toán VietQR payOS 24/7 · Bảo hành trọn gói.</p>
+        <p class="catalog-sub">Nâng cấp bản quyền chính chủ · Bảo hành trọn gói.</p>
       </div>
     </div>
     <p class="catalog-feedback" id="catalog-feedback" hidden></p>
@@ -38,7 +38,7 @@ renderProductCards(grid, PRODUCTS, {
   onCart: (p) => addProductToCart(p.id, p.title, feedbackEl),
 });
 
-// --- 2. Chuyển sang giao diện thanh toán payOS cho gói đã chọn ---
+// --- 2. Chuyển sang giao diện thanh toán cho gói đã chọn ---
 function buildDirectMsg() {
   if (!selectedProduct) return '';
   const email = ($('#co-email').value || '').trim() || '(chưa nhập)';
@@ -51,16 +51,6 @@ function buildDirectMsg() {
     phone ? `- SĐT/Zalo: ${phone}` : '',
     note ? `- Ghi chú: ${note}` : ''
   ].filter(Boolean).join('\n');
-}
-
-function updateMethodUI() {
-  const selected = $('input[name="co_method"]:checked');
-  const isDirect = selected && selected.value === 'direct';
-  $('#co-method-payos').classList.toggle('is-selected', !isDirect);
-  $('#co-method-direct').classList.toggle('is-selected', isDirect);
-  $('#co-direct-box').hidden = !isDirect;
-  $('#co-submit').hidden = isDirect;
-  if (isDirect) $('#co-copy-msg').value = buildDirectMsg();
 }
 
 function openCheckoutView(product) {
@@ -89,25 +79,7 @@ function closeCheckoutView() {
 }
 
 $('#co-back').onclick = $('#co-change').onclick = closeCheckoutView;
-$$('input[name="co_method"]').forEach(r => { r.onchange = updateMethodUI; });
-['#co-email', '#co-phone', '#co-note'].forEach(sel => { $(sel).addEventListener('input', () => { if (!$('#co-direct-box').hidden) $('#co-copy-msg').value = buildDirectMsg(); }); });
-$('#co-copy-btn').onclick = () => copyOrderMessage($('#co-copy-msg'), $('#co-copy-status'));
-
-$('#co-form').onsubmit = async (e) => {
-  e.preventDefault();
-  if (!selectedProduct) return;
-  await submitPayosCheckout({
-    productId: selectedProduct.id,
-    quantity: 1,
-    email: $('#co-email').value.trim(),
-    phone: $('#co-phone').value.trim(),
-    note: $('#co-note').value.trim()
-  }, $('#co-status'), $('#co-submit'), () => {
-    $('#co-payos-offline').hidden = false;
-    $('input[name="co_method"][value="direct"]').checked = true;
-    updateMethodUI();
-  });
-};
+setupProductCheckout(() => selectedProduct);
 
 const preBuy = new URLSearchParams(location.search).get('mua');
 if (preBuy) {

@@ -141,15 +141,94 @@ async function syncAuthAndCart(onReady) {
   } catch { if (onReady) onReady(null); }
 }
 
-// --- 5. Gửi yêu cầu tạo đơn thanh toán payOS và chuyển hướng sang trang QR ---
-async function submitPayosCheckout(payload, statusEl, buttonEl, onOffline) {
+// --- 5. Các kênh đang mở trên máy chủ, dùng chung cho mua ngay và giỏ hàng ---
+const paymentOptions = {
+  momo: ['Ví MoMo', 'Mở trang thanh toán MoMo để quét mã QR hoặc thanh toán bằng ví.'],
+  payos: ['Ngân hàng qua payOS', 'Quét VietQR trên trang payOS. Hệ thống tự động kiểm tra giao dịch.']
+};
+
+function selectedMethod() {
+  return $('input[name="co_method"]:checked')?.value || '';
+}
+
+function updateMethodUI() {
+  const method = selectedMethod();
+  const button = $('#co-submit') || $('#cart-pay-btn');
+  const direct = method === 'direct';
+  $$('.co-method').forEach(label => label.classList.toggle('is-selected', label.querySelector('input').checked));
+  if ($('#co-direct-box')) {
+    $('#co-direct-box').hidden = !direct;
+    if (direct) $('#co-copy-msg').value = buildDirectMsg();
+  }
+  button.hidden = direct;
+  button.disabled = !method || direct;
+  button.textContent = method === 'payos' ? 'Thanh toán qua payOS'
+    : method ? 'Xem thông tin chuyển tiền' : 'Chưa có kênh thanh toán';
+}
+
+async function setupPaymentMethods() {
+  const box = $('#payment-methods');
+  let methods = [];
+  try {
+    if (canReachServer) {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        methods = Array.isArray(data.paymentMethods) ? data.paymentMethods : (data.payosConfigured ? ['payos'] : []);
+      }
+    }
+  } catch {}
+  const enabled = Object.keys(paymentOptions).filter(key => methods.includes(key));
+  box.insertAdjacentHTML('afterbegin', enabled.map(key => {
+    const [title, description] = paymentOptions[key];
+    return `<label class="co-method" id="co-method-${key}">
+      <span class="co-method-head">
+        <input type="radio" name="co_method" value="${key}">
+        <span>${title}</span><span class="co-badge">${key === 'payos' ? 'Tự động' : 'Duyệt tay'}</span>
+      </span>
+      <span class="co-method-desc">${description}</span>
+    </label>`;
+  }).join(''));
+  const first = box.querySelector('input');
+  if (first && !selectedMethod()) first.checked = true;
+  const availability = $('#availability');
+  if (availability) availability.textContent = enabled.length
+    ? enabled.map(key => paymentOptions[key][0]).join(' · ')
+    : 'Bạn có thể đặt mua qua Facebook hoặc Zalo.';
+  if (!first) $('#cart-status').textContent = 'Vui lòng liên hệ Jiyu qua Facebook hoặc Zalo để được hỗ trợ.';
+  box.onchange = updateMethodUI;
+  updateMethodUI();
+}
+
+function setupProductCheckout(getProduct) {
+  const form = $('#co-form');
+  form.oninput = () => {
+    if (!$('#co-direct-box').hidden) $('#co-copy-msg').value = buildDirectMsg();
+  };
+  $('#co-copy-btn').onclick = () => copyOrderMessage($('#co-copy-msg'), $('#co-copy-status'));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const product = getProduct();
+    if (!product) return;
+    await submitCheckout({
+      productId: product.id,
+      email: $('#co-email').value.trim(),
+      phone: $('#co-phone').value.trim(),
+      note: $('#co-note').value.trim()
+    }, $('#co-status'), $('#co-submit'));
+  };
+  setupPaymentMethods();
+}
+
+async function submitCheckout(payload, statusEl, buttonEl) {
+  const paymentMethod = selectedMethod();
+  if (buttonEl.disabled || !Object.hasOwn(paymentOptions, paymentMethod)) return;
   if (buttonEl) buttonEl.disabled = true;
-  if (statusEl) { statusEl.classList.remove('is-err'); statusEl.textContent = 'Đang tạo đơn hàng payOS…'; }
+  if (statusEl) { statusEl.classList.remove('is-err'); statusEl.textContent = 'Đang tạo đơn hàng…'; }
   try {
     const res = await fetch('/api/checkout', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, paymentMethod })
     });
-    if (res.status === 503 && onOffline) { await onOffline(); return; }
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Không thể tạo đơn hàng. Hãy liên hệ Jiyu để được hỗ trợ.');
     const safeUrl = isValidPayosUrl(data.checkoutUrl);
@@ -183,7 +262,7 @@ function renderProductCards(containerEl, products, handlers) {
       ? `<div class="catalog-tags">${tags.slice(0, 3).map(t => `<span class="catalog-tag">${escHtml(t)}</span>`).join('')}</div>`
       : '';
     const prefix = p.pricePrefix ? `<span class="price-prefix">${escHtml(p.pricePrefix)}</span>` : '';
-    const buyId = p.id === 'aot3-mod' ? ' id="buy"' : '';
+    const buyId = (handlers && handlers.includeBuyId && p.id === 'aot3-mod') ? ' id="buy"' : '';
     return `
       <article class="catalog-card">
         <button type="button" class="catalog-trigger" data-preview="${escHtml(p.id)}">

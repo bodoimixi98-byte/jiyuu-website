@@ -86,6 +86,8 @@ def load_catalog_products(base_dir: Path) -> list[dict[str, Any]]:
         raw_amount = item.get("amount")
         amount = raw_amount if isinstance(raw_amount, int) and raw_amount > 0 else int("".join(ch for ch in price if ch.isdigit()) or 0)
         tags = item.get("tags")
+        cat = str(item.get("category", "ai")).strip() or "ai"
+        sections = item.get("sections")
         out.append({
             "id": str(item.get("id", "")).strip(),
             "title": title,
@@ -95,7 +97,8 @@ def load_catalog_products(base_dir: Path) -> list[dict[str, Any]]:
             "image": _inline_image_uri(base_dir, str(item.get("image", "")).strip()),
             "note": str(item.get("note", "")).strip(),
             "orderMessage": str(item.get("orderMessage", "")).strip(),
-            "category": str(item.get("category", "ai")).strip() or "ai",
+            "category": cat,
+            "sections": [str(s).strip() for s in sections if str(s).strip()] if isinstance(sections, list) else (["new", "hot"] if cat == "mod" else ["ai"]),
             "tags": [str(t).strip() for t in tags if str(t).strip()] if isinstance(tags, list) else ["Chính chủ", "Bảo hành"],
         })
     return out
@@ -111,7 +114,7 @@ def _build_seo_tags(page_key: str, app_base_url: str, product_price: int) -> str
         title = "Mod Việt Hóa Attack on Titan 3 (PC) — Jiyu"
         desc = (
             "Bản Mod Việt Hóa Attack on Titan 3 hoàn chỉnh cho PC bởi Jiyu. "
-            "Thanh toán VietQR payOS tự động 24/7 và nhận link tải ngay."
+            "Nhận liên kết tải sau khi thanh toán được xác nhận."
         )
         ld_product = {
             "@context": "https://schema.org",
@@ -145,7 +148,7 @@ def _build_seo_tags(page_key: str, app_base_url: str, product_price: int) -> str
                     "name": "Thanh toán xong bao lâu thì nhận được link tải?",
                     "acceptedAnswer": {
                         "@type": "Answer",
-                        "text": "Ngay lập tức. Sau khi chuyển khoản VietQR payOS thành công, trang web tự mở khung tải Mod và lưu vào lịch sử tài khoản.",
+                        "text": "Link tải mở sau khi thanh toán được xác nhận. Với MoMo cá nhân hoặc chuyển khoản trực tiếp, Jiyu cần kiểm tra tiền vào tài khoản trước.",
                     },
                 },
                 {
@@ -162,7 +165,7 @@ def _build_seo_tags(page_key: str, app_base_url: str, product_price: int) -> str
     elif page_key == "tai_khoan_ai":
         canonical = f"{origin}/tai-khoan-ai.html"
         title = "Tài khoản AI Pro bản quyền giá tốt — Jiyu"
-        desc = "Nâng cấp ChatGPT Business, Cursor, Claude, Gemini chính chủ tại Jiyu với thanh toán VietQR payOS tự động."
+        desc = "Nâng cấp ChatGPT Business, Cursor, Claude, Gemini chính chủ tại Jiyu."
         json_lds = [{
             "@context": "https://schema.org",
             "@type": "CollectionPage",
@@ -240,6 +243,7 @@ def render_page_bytes(
                 "note": "Việt hóa 100% cốt truyện, menu, kỹ năng · Bản đóng dấu riêng",
                 "orderMessage": f"Chào Jiyu, mình muốn mua Mod Việt Hóa Attack on Titan 3 ({price_text}).",
                 "category": "mod",
+                "sections": ["new", "hot", "best"],
                 "tags": ["Việt Hóa", "PC / Steam"],
             },
             *load_catalog_products(base_dir),
