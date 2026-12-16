@@ -602,6 +602,73 @@ class PayOSTestCase(unittest.TestCase):
         self.assertIn("user-agent", captured_headers)
         self.assertNotIn("Python-urllib", captured_headers["user-agent"])
 
+    def test_send_download_email_supports_cart_with_mod_and_ai_items(self) -> None:
+        from dataclasses import replace
+        from may_chu.payos_api import send_download_email
+
+        sent_messages = []
+
+        class FakeSMTP:
+            def __init__(self, host, port, timeout=15):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def starttls(self):
+                pass
+
+            def login(self, user, pw):
+                pass
+
+            def send_message(self, msg):
+                sent_messages.append(msg)
+
+        smtp_cfg = replace(
+            self.cfg,
+            smtp_host="smtp.gmail.com",
+            smtp_port=587,
+            smtp_user="shop@gmail.com",
+            smtp_pass="app-password",
+            smtp_from="Jiyu <shop@gmail.com>",
+        )
+        cart_order = {
+            "order_code": 987654,
+            "email": "khach@example.com",
+            "product_id": "cart",
+            "product_name": "Giỏ hàng Jiyu (2 sản phẩm)",
+            "amount": 275000,
+            "watermark_id": "JY-CART99",
+            "ticket_token": "tok_cart_abc",
+            "items_json": json.dumps([
+                {"productId": "aot3-mod", "title": "Mod AOT 3", "quantity": 1, "subtotal": 25000},
+                {"productId": "chatgpt-business", "title": "ChatGPT Business", "quantity": 1, "subtotal": 250000},
+            ]),
+        }
+        ai_order = {
+            "order_code": 987655,
+            "email": "khach@example.com",
+            "product_id": "chatgpt-business",
+            "product_name": "ChatGPT Business",
+            "amount": 250000,
+        }
+        with patch("may_chu.payos_api.smtplib.SMTP", FakeSMTP):
+            self.assertTrue(send_download_email(smtp_cfg, cart_order, "https://jiyuu.io.vn"))
+            self.assertTrue(send_download_email(smtp_cfg, ai_order, "https://jiyuu.io.vn"))
+
+        self.assertEqual(len(sent_messages), 2)
+        cart_body = sent_messages[0].get_content()
+        self.assertIn("https://jiyuu.io.vn/#nhan=tok_cart_abc", cart_body)
+        self.assertIn("JY-CART99", cart_body)
+        self.assertIn("ChatGPT Business", cart_body)
+
+        ai_body = sent_messages[1].get_content()
+        self.assertNotIn("/#nhan=", ai_body)
+        self.assertIn("250.000₫", ai_body)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -256,7 +256,7 @@ function renderCart(data) {
     <div class="cart-item">
       <div class="cart-item-info">
         <strong>${it.title}</strong>
-        <small>${formatVnd(it.unitPrice)} / sản phẩm</small>
+        <small>${formatVnd(it.unitAmount ?? it.unitPrice ?? 0)} / sản phẩm</small>
       </div>
       <div class="cart-qty">
         <button type="button" data-dec="${it.productId}" aria-label="Giảm">−</button>

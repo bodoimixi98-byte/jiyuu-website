@@ -136,32 +136,77 @@ class PayOSClient:
         return res["data"]
 
 
+def _extract_order_items(order: dict[str, Any]) -> list[dict[str, Any]]:
+    """Tách danh sách sản phẩm từ items_json để hiển thị rõ trong email."""
+    try:
+        parsed = json.loads(order.get("items_json") or "[]")
+        if isinstance(parsed, list):
+            return [it for it in parsed if isinstance(it, dict)]
+    except (TypeError, ValueError):
+        pass
+    return []
+
+
 def send_download_email(cfg: Config, order: dict[str, Any], base_url: str) -> bool:
-    """Gửi email link tải mod hoặc xác nhận đơn hàng qua SMTP (nếu có cấu hình)."""
+    """Gửi email link tải mod hoặc xác nhận đơn hàng qua SMTP (hỗ trợ cả đơn lẻ và giỏ hàng)."""
     if not cfg.smtp_configured:
         return False
+
     product_id = str(order.get("product_id") or "aot3-mod")
     item_name = str(order.get("product_name") or cfg.product_name)
+    items = _extract_order_items(order)
+    has_mod = product_id == "aot3-mod" or any(str(it.get("productId") or "") == "aot3-mod" for it in items)
+    ticket = str(order.get("ticket_token") or "").strip()
+    amt = f"{int(order.get('amount') or 0):,}".replace(",", ".")
+
+    # Tạo danh sách chi tiết từng sản phẩm nếu là đơn nhiều món từ giỏ hàng
+    items_block = ""
+    if items:
+        lines = [
+            f"- {it.get('title', 'Sản phẩm')} × {it.get('quantity', 1)}: "
+            f"{int(it.get('subtotal') or 0):,}".replace(",", ".") + "₫"
+            for it in items
+        ]
+        items_block = "Chi tiết sản phẩm:\n" + "\n".join(lines) + "\n\n"
+
     msg = EmailMessage()
     msg["From"], msg["To"] = cfg.smtp_from, order["email"]
-    if product_id == "aot3-mod":
+
+    if has_mod and ticket:
         msg["Subject"] = f"[{item_name}] Link tải mod của bạn (Đơn #{order['order_code']})"
+        extra_note = (
+            "Các sản phẩm Tài khoản AI trong đơn sẽ được Jiyu liên hệ kích hoạt sớm nhất qua email/Zalo 0777 921 538.\n"
+            if len(items) > 1 or product_id == "cart" else ""
+        )
         msg.set_content(
-            f"Cảm ơn bạn đã ủng hộ Jiyu!\n\nĐơn hàng: #{order['order_code']}\n"
-            f"Mã định danh cá nhân: {order['watermark_id']}\n"
-            f"Link tải mod: {base_url.rstrip('/')}/#nhan={order['ticket_token']}\n\n"
+            f"Cảm ơn bạn đã ủng hộ Jiyu!\n\n"
+            f"Đơn hàng: #{order['order_code']}\n"
+            f"Tổng thanh toán: {amt}₫\n\n"
+            f"{items_block}"
+            f"Mã định danh cá nhân (Watermark): {order.get('watermark_id', '')}\n"
+            f"Link tải mod: {base_url.rstrip('/')}/#nhan={ticket}\n\n"
+            f"{extra_note}"
             f"Lưu ý: Mở link trên đúng trình duyệt muốn dùng để tải (hạn {cfg.download_ttl_hours} giờ, tối đa {cfg.download_max_uses} lượt)."
         )
     else:
-        amt = f"{int(order['amount']):,}".replace(",", ".")
         msg["Subject"] = f"[{item_name}] Xác nhận đơn hàng #{order['order_code']}"
         msg.set_content(
-            f"Cảm ơn bạn đã đặt mua tại Jiyu!\n\nSản phẩm: {item_name}\n"
-            f"Mã đơn hàng: #{order['order_code']}\nSố tiền: {amt}₫\n\n"
-            f"Jiyu đã ghi nhận thanh toán payOS và sẽ gửi thông tin sớm nhất. Cần hỗ trợ nhắn Zalo 0777 921 538."
+            f"Cảm ơn bạn đã đặt mua tại Jiyu!\n\n"
+            f"Đơn hàng: #{order['order_code']}\n"
+            f"Sản phẩm: {item_name}\n"
+            f"Tổng thanh toán: {amt}₫\n\n"
+            f"{items_block}"
+            f"Jiyu đã ghi nhận thanh toán payOS và sẽ gửi thông tin kích hoạt sớm nhất. Cần hỗ trợ nhắn Zalo 0777 921 538."
         )
-    with smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=15) as s:
-        s.starttls()
-        s.login(cfg.smtp_user, cfg.smtp_pass)
-        s.send_message(msg)
+
+    # Hỗ trợ cả cổng 465 (SSL) và cổng 587 (STARTTLS)
+    if int(cfg.smtp_port) == 465:
+        with smtplib.SMTP_SSL(cfg.smtp_host, cfg.smtp_port, timeout=15) as s:
+            s.login(cfg.smtp_user, cfg.smtp_pass)
+            s.send_message(msg)
+    else:
+        with smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=15) as s:
+            s.starttls()
+            s.login(cfg.smtp_user, cfg.smtp_pass)
+            s.send_message(msg)
     return True
