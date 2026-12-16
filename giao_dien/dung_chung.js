@@ -30,8 +30,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav && nav
 function formatVnd(amount) { return Number(amount || 0).toLocaleString('vi-VN') + '₫'; }
 function formatDate(ts) { return ts ? new Date(Number(ts) * 1000).toLocaleString('vi-VN') : '—'; }
 
-function isValidPayosUrl(rawUrl) {
-  const url = new URL(rawUrl, location.origin);
+function safeCheckoutUrl(rawUrl, method) {
+  let url;
+  try { url = new URL(rawUrl, location.origin); } catch { return ''; }
+  if (url.username || url.password) return '';
+  if (method === 'momo') {
+    return ['https://payment.momo.vn', 'https://test-payment.momo.vn'].includes(url.origin)
+      && url.pathname.startsWith('/v2/gateway/') ? url.href : '';
+  }
+  if (method && method !== 'payos') return '';
   const isPayOS = url.protocol === 'https:' && /(^|\.)payos\.vn$/.test(url.hostname);
   const isLocalMock = isLocalServer && url.origin === location.origin && url.pathname.startsWith('/mock-payos');
   return (isPayOS || isLocalMock) ? url.href : '';
@@ -142,7 +149,11 @@ async function syncAuthAndCart(onReady) {
 }
 
 // --- 5. Các kênh đang mở trên máy chủ, dùng chung cho mua ngay và giỏ hàng ---
+const localMethods = ['klb', 'tcb', 'momo_wallet'];
 const paymentOptions = {
+  klb: ['KienlongBank', 'Quét VietQR hoặc sao chép thông tin để chuyển khoản trực tiếp.'],
+  tcb: ['Techcombank', 'Quét VietQR hoặc sao chép thông tin để chuyển khoản trực tiếp.'],
+  momo_wallet: ['Ví MoMo', 'Chuyển tới số ví và ghi đúng mã đơn trong lời nhắn.'],
   momo: ['Ví MoMo', 'Mở trang thanh toán MoMo để quét mã QR hoặc thanh toán bằng ví.'],
   payos: ['Ngân hàng qua payOS', 'Quét VietQR trên trang payOS. Hệ thống tự động kiểm tra giao dịch.']
 };
@@ -163,6 +174,7 @@ function updateMethodUI() {
   button.hidden = direct;
   button.disabled = !method || direct;
   button.textContent = method === 'payos' ? 'Thanh toán qua payOS'
+    : method === 'momo' ? 'Thanh toán qua MoMo'
     : method ? 'Xem thông tin chuyển tiền' : 'Chưa có kênh thanh toán';
 }
 
@@ -184,7 +196,7 @@ async function setupPaymentMethods() {
     return `<label class="co-method" id="co-method-${key}">
       <span class="co-method-head">
         <input type="radio" name="co_method" value="${key}">
-        <span>${title}</span><span class="co-badge">${key === 'payos' ? 'Tự động' : 'Duyệt tay'}</span>
+        <span>${title}</span><span class="co-badge">${localMethods.includes(key) ? (key === 'momo_wallet' ? 'Số ví' : 'VietQR') : 'Tự động'}</span>
       </span>
       <span class="co-method-desc">${description}</span>
     </label>`;
@@ -231,7 +243,14 @@ async function submitCheckout(payload, statusEl, buttonEl) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Không thể tạo đơn hàng. Hãy liên hệ Jiyu để được hỗ trợ.');
-    const safeUrl = isValidPayosUrl(data.checkoutUrl);
+    if (data.paymentMethod !== paymentMethod && !(paymentMethod === 'payos' && !data.paymentMethod)) {
+      throw new Error('Kênh thanh toán chưa đồng bộ. Vui lòng liên hệ Jiyu.');
+    }
+    if (localMethods.includes(paymentMethod) && Number.isSafeInteger(data.orderCode)) {
+      location.assign('/?don=chuyen&orderCode=' + data.orderCode);
+      return;
+    }
+    const safeUrl = safeCheckoutUrl(data.checkoutUrl, paymentMethod);
     if (!safeUrl) throw new Error('Liên kết thanh toán không hợp lệ.');
     location.assign(safeUrl);
   } catch (err) {
@@ -253,7 +272,7 @@ function escHtml(s) {
 function renderProductCards(containerEl, products, handlers) {
   if (!containerEl) return;
   if (!products.length) {
-    containerEl.innerHTML = '<div class="empty-box" style="grid-column:1/-1"><p>Chưa có sản phẩm nào trong mục này.</p></div>';
+    containerEl.innerHTML = '<div class="empty-box" style="grid-column:1/-1"><p>Đang cập nhật sản phẩm…</p></div>';
     return;
   }
   containerEl.innerHTML = products.map(p => {

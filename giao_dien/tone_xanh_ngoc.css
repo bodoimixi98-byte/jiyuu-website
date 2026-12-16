@@ -294,6 +294,15 @@ dialog::backdrop { background: #030a0ce0; backdrop-filter: blur(10px); }
 .co-badge { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: #103e37; color: var(--jade); font-size: .74rem; font-weight: 700; }
 .co-method-desc { display: block; margin: 8px 0 0 27px; font-size: .85rem; font-weight: 400; color: #b8d0cd; }
 .co-method-head input, .co-badge { flex: none; }
+#transfer-qr { display: block; margin: 12px auto; border-radius: 9px; image-rendering: pixelated; }
+.transfer-fields { border: 1px solid var(--vien-ngoc); padding: 2px 16px; border-radius: 14px; background: #08191b; }
+.transfer-fields > div { padding: 7px 0; }
+.transfer-fields > div + div { border-top: 1px solid var(--line); }
+.transfer-fields dt { font-size: .82rem; color: var(--muted); }
+.transfer-fields dd { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.transfer-fields button { color: var(--jade); font-size: .83rem; padding: 5px 0; }
+#transfer-amount { color: var(--jade); font-size: 1.26rem; }
+#transfer-info .fine { margin: 14px 0; text-align: left; }
 #notice, #notice-refresh, #co-submit, #cart-pay-btn { overflow-wrap: anywhere; white-space: normal; }
 .co-direct-box { display: grid; gap: 12px; }
 .co-trust { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }

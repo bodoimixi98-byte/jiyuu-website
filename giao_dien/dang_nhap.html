@@ -62,9 +62,9 @@
         <label for="reg-email">Email nhận đơn hàng</label>
         <input class="field-input" id="reg-email" type="email" required autocomplete="email" placeholder="ten@gmail.com">
 
-        <label for="reg-password">Mật khẩu (tối thiểu 6 ký tự)</label>
+        <label for="reg-password">Mật khẩu (15–128 ký tự)</label>
         <div class="pw-wrap">
-          <input class="field-input" id="reg-password" type="password" required minlength="6" autocomplete="new-password" placeholder="Tạo mật khẩu mới">
+          <input class="field-input" id="reg-password" type="password" required minlength="15" maxlength="128" autocomplete="new-password" placeholder="Tạo cụm mật khẩu riêng cho Jiyu">
           <button type="button" class="pw-toggle" data-target="reg-password">Hiện</button>
         </div>
 
@@ -312,13 +312,15 @@ async function loadOrders() {
 
   box.innerHTML = orders.map(o => {
     const itemsHtml = (o.items || []).map(it => `<li>• ${escHtml(it.title)} × ${it.quantity} — ${formatVnd(it.subtotal)}</li>`).join('');
-    const safeCheckout = o.status === 'PENDING' && o.checkoutUrl ? isValidPayosUrl(o.checkoutUrl) : '';
+    const safeCheckout = o.status === 'PENDING' && o.checkoutUrl ? safeCheckoutUrl(o.checkoutUrl, o.paymentMethod) : '';
     const ticket = o.ticket || o.downloadTicket;
     let dlBtn = '';
     if (o.status === 'PAID' && ticket) {
       dlBtn = `<button type="button" class="btn primary small" data-ticket="${escHtml(ticket)}">Tải Mod (.zip)</button>`;
+    } else if (o.status === 'PENDING' && localMethods.includes(o.paymentMethod)) {
+      dlBtn = `<a href="/?don=chuyen&amp;orderCode=${o.orderCode}" class="btn secondary small">Xem chuyển tiền</a>`;
     } else if (safeCheckout) {
-      dlBtn = `<a href="${escHtml(safeCheckout)}" class="btn secondary small">Thanh toán tiếp payOS</a>`;
+      dlBtn = `<a href="${escHtml(safeCheckout)}" class="btn secondary small">Thanh toán tiếp</a>`;
     }
     return `
       <article class="order-card">

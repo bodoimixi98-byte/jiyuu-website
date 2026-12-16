@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import html
 import json
 import mimetypes
@@ -243,7 +244,7 @@ def render_page_bytes(
                 "note": "Việt hóa 100% cốt truyện, menu, kỹ năng · Bản đóng dấu riêng",
                 "orderMessage": f"Chào Jiyu, mình muốn mua Mod Việt Hóa Attack on Titan 3 ({price_text}).",
                 "category": "mod",
-                "sections": ["new", "hot", "best"],
+                "sections": ["new"],
                 "tags": ["Việt Hóa", "PC / Steam"],
             },
             *load_catalog_products(base_dir),
@@ -279,4 +280,6 @@ def render_page_bytes(
         .replace("{{COMMON_JS}}", common_js)
         .replace("{{PAGE_JS}}", page_js)
     )
-    return assembled.encode("utf-8")
+    script = assembled.rsplit("<script>", 1)[1].split("</script>", 1)[0]
+    digest = base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii")
+    return assembled.replace("{{SCRIPT_HASH}}", digest, 1).encode("utf-8")

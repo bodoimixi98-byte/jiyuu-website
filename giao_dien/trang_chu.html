@@ -5,7 +5,7 @@
 <main id="noi-dung">
   <div id="trang-chu-view">
     <div class="catalog wrap" id="tong-quan">
-      <p class="catalog-sub" id="availability" style="margin:0 0 8px">Chọn sản phẩm để thanh toán qua payOS và nhận hàng nhanh.</p>
+      <p class="catalog-sub" id="availability" style="margin:0 0 8px">Chọn sản phẩm để xem phương thức thanh toán.</p>
       <p class="catalog-feedback" id="catalog-feedback" hidden></p>
 
       <!-- 1. Mục SẢN PHẨM MỚI RA MẮT -->
@@ -64,9 +64,9 @@
         <h2>Hướng dẫn mua &amp; nhận hàng</h2>
         <ol>
           <li>Chọn sản phẩm bạn muốn mua ở danh sách trên, bấm <strong>Mua ngay</strong> hoặc <strong>+ Giỏ hàng</strong> để gộp nhiều sản phẩm.</li>
-          <li>Nhập email nhận hàng (và Zalo nếu cần), sau đó chọn thanh toán tự động qua <strong>payOS (VietQR)</strong> hoặc nhắn trực tiếp.</li>
-          <li>Quét mã QR chuyển khoản đúng số tiền — hệ thống tự động xác nhận đơn trong vài giây và gửi email thông báo.</li>
-          <li>Nhận hàng ngay: sản phẩm tải về mở khóa trực tiếp kèm lịch sử tài khoản; tài khoản bản quyền được kích hoạt nhanh qua email hoặc Zalo.</li>
+          <li>Nhập email nhận hàng, chọn phương thức thanh toán và giữ mã đơn để tra cứu.</li>
+          <li>Kiểm tra người nhận và số tiền. Ghi đúng nội dung của đơn khi chuyển tiền.</li>
+          <li>Sau khi Jiyu đối chiếu tiền vào, bạn có thể tải Mod. Với tài khoản AI, Jiyu sẽ liên hệ để kích hoạt.</li>
         </ol>
       </div>
       <div class="support" id="ho-tro">
@@ -100,6 +100,19 @@
   <h2 id="notice-title">Đang kiểm tra đơn hàng…</h2>
   <p id="notice-desc">Đang lấy thông tin thanh toán.</p>
   <p class="fine" id="notice-meta" style="text-align:left;margin:0 0 14px"></p>
+  <div id="transfer-info" hidden>
+    <img id="transfer-qr" width="184" height="184" alt="VietQR chuyển khoản cho đơn hàng này" hidden>
+    <dl class="transfer-fields">
+      <div><dt>Người nhận</dt><dd id="transfer-holder"></dd></div>
+      <div><dt id="transfer-account-label">Số tài khoản</dt>
+        <dd><span id="transfer-account"></span><button type="button" data-copy="account" aria-label="Sao chép số nhận tiền">Sao chép</button></dd></div>
+      <div><dt>Số tiền</dt>
+        <dd><span id="transfer-amount"></span><button type="button" data-copy="amount" aria-label="Sao chép số tiền">Sao chép</button></dd></div>
+      <div><dt>Nội dung chuyển tiền</dt>
+        <dd><span id="transfer-memo"></span><button type="button" data-copy="memo" aria-label="Sao chép nội dung">Sao chép</button></dd></div>
+    </dl>
+    <p class="fine">Kiểm tra tên người nhận trong ứng dụng và giữ nguyên nội dung. Nếu đã chuyển, vui lòng chờ đối chiếu. Không chuyển lại hoặc gửi OTP.</p>
+  </div>
   <button type="button" class="btn secondary full" id="notice-refresh" hidden>Kiểm tra thanh toán</button>
   <button type="button" class="btn primary full" id="download" hidden>Tải xuống Mod Việt Hóa (.zip)</button>
   <p class="auth-status" id="notice-status" role="status"></p>
@@ -214,7 +227,7 @@ function closeCheckoutView() {
 $('#co-back').onclick = $('#co-change').onclick = closeCheckoutView;
 setupProductCheckout(() => selectedProduct);
 
-// --- 5. Xử lý khi khách thanh toán xong & quay về từ payOS ---
+// --- 5. Hiển thị lệnh chuyển tiền và kết quả do máy chủ xác nhận ---
 const notice = $('#notice');
 const downloadBtn = $('#download');
 $('#notice-close').onclick = () => notice.close();
@@ -247,14 +260,51 @@ async function downloadFileWithTicket() {
 }
 downloadBtn.onclick = downloadFileWithTicket;
 
+function showTransfer(data) {
+  const info = data.transfer;
+  $('#notice-meta').textContent = `Đơn #${data.orderCode} · ${data.productName}`;
+  if (!info) {
+    $('#notice-title').textContent = 'Tạm dừng chuyển tiền';
+    $('#notice-desc').textContent = 'Thông tin nhận tiền đã thay đổi. Vui lòng liên hệ Jiyu kèm mã đơn.';
+    return;
+  }
+  $('#transfer-info').hidden = false;
+  $('#notice-title').textContent = 'Chuyển tiền qua ' + info.provider;
+  $('#notice-desc').textContent = 'Đang chờ đối chiếu. Giữ trang này để xem kết quả hoặc mở lại trên cùng trình duyệt.';
+  const qr = $('#transfer-qr');
+  qr.hidden = !info.qr;
+  if (info.qr && qr.src !== info.qr) qr.src = info.qr;
+  $('#transfer-holder').textContent = info.holder;
+  $('#transfer-account-label').textContent = data.paymentMethod === 'momo_wallet' ? 'Số ví MoMo' : 'Số tài khoản';
+  $('#transfer-account').textContent = info.account;
+  $('#transfer-amount').textContent = formatVnd(data.amount);
+  $('#transfer-memo').textContent = info.memo;
+  const values = { account: info.account, amount: String(data.amount), memo: info.memo };
+  $$('[data-copy]').forEach(button => {
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(values[button.dataset.copy]);
+        $('#notice-status').textContent = 'Đã sao chép ' + values[button.dataset.copy];
+      } catch {
+        $('#notice-status').textContent = 'Hãy chọn và sao chép trực tiếp thông tin ở trên.';
+      }
+    };
+  });
+}
+
+let pollTimer;
 const refreshPayment = $('#notice-refresh');
 refreshPayment.onclick = () => checkOrderStatus();
+notice.onclose = () => clearTimeout(pollTimer);
 
 async function checkOrderStatus() {
+  clearTimeout(pollTimer);
   const params = new URLSearchParams(location.search);
   const hashTicket = new URLSearchParams(location.hash.replace(/^#/, '')).get('nhan');
-  const don = params.get('don');
-  const orderCode = params.get('orderCode') || '';
+  const momoId = /^JIYU([1-9][0-9]{14})$/.exec(params.get('orderId') || '');
+  const don = momoId ? 'xong' : params.get('don');
+  const orderCode = momoId?.[1] || params.get('orderCode') || '';
+  if (momoId) history.replaceState(null, '', '/?don=xong&orderCode=' + orderCode);
 
   if (hashTicket && /^\d{1,15}\.[a-f0-9]{64}$/.test(hashTicket)) {
     activeTicket = hashTicket;
@@ -302,9 +352,14 @@ async function checkOrderStatus() {
       } else if (data.status === 'CANCELLED') {
         $('#notice-title').textContent = 'Đơn đã hủy hoặc hết hạn';
         $('#notice-desc').textContent = 'Nếu đã chuyển tiền, vui lòng liên hệ Jiyu kèm mã đơn.';
+      } else if (localMethods.includes(data.paymentMethod)) {
+        showTransfer(data);
       } else {
         $('#notice-title').textContent = 'Đang chờ xác nhận thanh toán';
-        $('#notice-desc').textContent = 'payOS đang xử lý giao dịch. Vui lòng tải lại trang sau vài giây.';
+        $('#notice-desc').textContent = 'Nếu đã thanh toán, vui lòng chờ xác nhận và không chuyển lại.';
+      }
+      if (notice.open && data.status === 'PENDING' && data.paymentMethod !== 'payos') {
+        pollTimer = setTimeout(() => { if (notice.open) checkOrderStatus(); }, 15000);
       }
     } catch {
       refreshPayment.hidden = false;
